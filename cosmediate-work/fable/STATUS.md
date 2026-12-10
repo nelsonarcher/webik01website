@@ -2,8 +2,8 @@
 
 Written 2026-12-10 (UTC). All work is in `/home/user/webik01website/cosmediate-work/fable/`.
 I did not commit, push, send or publish anything, and wrote nothing to Asana. No external accounts were
-created. Note: the repository history shows a commit "Add Cosmediate work-in-progress" that already
-contains an earlier state of this folder. I did not make it; files changed or added after it are uncommitted.
+created. The commit "Add Cosmediate work-in-progress" in the repository history is the coordinator's checkpoint;
+files changed or added after it are uncommitted.
 
 ## What limits these results
 
@@ -34,6 +34,9 @@ contains an earlier state of this folder. I did not make it; files changed or ad
 | 11 | Medical reviewer | Contract one BIG-registered doctor for chatbot safety texts, help articles, forum escalations and the concern explorer | several |
 | 12 | Symptom checker as written vs. concern explorer | Concern explorer; get written legal confirmation on medical-device status | 1205154512632992 |
 | 13 | Unverified reviews | Only reviews tied to a confirmed appointment count towards the score | cross-cutting |
+| 14 | Loyalty: may medical cosmetic appointments earn points, and who funds repeat-booking points | Ask the lawyer first; if yes, include loyalty in subscriptions with a cap of 4 earning appointments a year; do not build before the booking module has volume | 1205162330668014 |
+| 15 | Vendor integration: flat fee or percentage cut, and which vendor first | Flat fee per new client; Clinicminds first if it confirms a write API and workable terms, otherwise Pabau | 1205154323826010 |
+| 16 | Prototype: label of paid placement, click term in ranking, which reviews count | "Gesponsord" with a cap of 3; drop or cap the click term; only appointment-verified reviews count | prototype review |
 
 ## Ticket by ticket
 
@@ -182,10 +185,76 @@ contains an earlier state of this folder. I did not make it; files changed or ad
 - **Remaining:** Reconcile with Figma; depends on structured clinic profiles, verification and verified reviews.
 - **Decisions:** 2 or 3 clinics side by side; which rows are in the first release.
 
+### 7. 1205162330668014 Loyalty program (user side) PH3
+
+- **Done:** spec with mechanics (flat 500 points per completed appointment, 200 per verified review,
+  1 point = EUR 0.01, 24-month expiry), economics (about EUR 4.48 expected cost per appointment, three
+  funding options for repeat bookings), clinic cost share, fraud table, Dutch legal constraints, data
+  model, acceptance criteria.
+- **Files:** `06-ph2-specs/loyalty-program-spec.md`, `06-ph2-specs/loyalty-rules/` (reference
+  implementation of the earning, expiry, cap and redemption rules, 12 passing tests, no database)
+- **Remaining:** legal points need a lawyer (one was checked by web search: the advertising code for
+  medical cosmetic treatments reportedly rules out discount actions on botox and fillers, which may
+  also catch earning points on such treatments); breakage and repeat-booking rates are assumptions.
+- **Decisions:** funding of repeat-booking points (recommended: included in subscriptions, capped);
+  whether appointments for medical cosmetic treatments may earn points at all (ask the lawyer before
+  building, it can remove the core of the program); whether a webshop
+  is planned; whether to launch before the booking module has volume (recommended: no).
+
+### 8. 1205154323826010 API integration with booking platforms PH2
+
+- **Done:** technical design with Clinicminds as primary target and Pabau as second adapter: adapter
+  interface, connection flow, availability cache, booking creation, status sync (webhook or polling),
+  commission attribution rules and ledger, failure table, data model, phasing (about 6 to 9 weeks for
+  phases A to C), acceptance criteria.
+- **Files:** `06-ph2-specs/api-integration-design.md`, `06-ph2-specs/billing-rules/` (reference
+  implementation of the billable-booking rule: new client, confirmed or completed, caps, dispute
+  window; 10 passing tests, no database)
+- **Remaining:** vendor API documentation could not be opened, so endpoints, authentication, webhooks,
+  idempotency and rate limits are marked [UNKNOWN] or [ASSUMED]; section 10 lists the 10 questions to
+  send to the vendors. No adapter code. Two searches found documented Pabau read endpoints and webhooks but
+  no create-appointment endpoint, and no public Clinicminds API documentation, so direct booking
+  creation is unconfirmed for both vendors.
+- **Decisions:** flat fee per new client versus the percentage cut named in the ticket (recommended:
+  flat); go/no-go only after 5 or more live clinics on one system ask for it.
+
+### 9. Cross-review of the Opus prototype (read-only)
+
+- **Done:** compared `cosmediate-work/opus/` with the fable specs; 21 numbered mismatches in four
+  priority groups, five deployment blockers and a suggested fix order. Nothing in that folder was edited; the app was not run.
+- **Files:** `07-prototype-review.md`, `06-ph2-specs/ranking-rules/` (tested sketch of the ranking in the
+  public "hoe wij rangschikken" draft: verified reviews only, no click term, at most 3 sponsored slots
+  kept apart from the organic order; 7 passing tests; weights are a starting proposal)
+- **Main findings:** paid placement is labelled "Uitgelicht" and also shown in the comparison; ranking
+  adds a click-popularity term that can outweigh reviews; unverified reviews count towards the score;
+  prices and the billable rule differ from the pricing proposal (unanswered requests and repeat clients
+  count as billable); account deletion leaves name, e-mail, phone and message on
+  appointments; no consent checkbox, privacy texts, retention purge or age check; tracking is opt-out
+  by default; "Botox" naming and repeat-treatment reminder e-mails need the legal view.
+  Before any public deployment: the app falls back to admin password `admin` and a known session
+  secret when environment variables are missing, and its IP-based review and login limits misfire
+  behind a reverse proxy.
+- **Remaining:** `app.py` was only partly read. The prototype was being changed during the review: a
+  re-check at 21:18 UTC found the label, comparison badge, account deletion, tracking default, tier
+  display and privacy page already changed; the review has a table with that state. Still open at
+  21:18: reviews that count, click term, prices and billable rule, consent checkbox, cap on sponsored
+  slots, default credentials.
+
+### 10. Legal question list (no ticket of its own)
+
+- **Done:** the 19 questions for a lawyer that are scattered over the documents, in one table per
+  theme, each with the working assumption, what it blocks and where the background is.
+- **File:** `08-legal-questions-for-lawyer.md`
+- **Remaining:** none of the working assumptions is confirmed. Questions 1, 4, 8, 10 and 12 block the
+  most work.
+
 ## Suggested order for the team
 
 1. Take the decisions in tickets 4 and 1/2 (they block engineering and sales).
 2. Scraper sample run on 20 known sites, then the full list; it feeds tickets 1 and 2.
 3. Vendor e-mails and five clinic pricing interviews.
 4. Slack (an hour), then Zendesk, then the WP migration window.
-5. Legal review session covering pricing page, ranking page, forum rules, chatbot texts and the concern explorer.
+5. Legal review session covering pricing page, ranking page, forum rules, chatbot texts, the concern
+   explorer and the loyalty question (may medical cosmetic appointments earn points).
+6. Prototype: fix the deployment blockers and priority 1 rows in `07-prototype-review.md` before any demo
+   to clinics.

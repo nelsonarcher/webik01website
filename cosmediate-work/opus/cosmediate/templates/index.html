@@ -1,25 +1,26 @@
 {% extends "base.html" %}{% block title %}Vind een kliniek{% endblock %}
 {% block content %}
-<h1>Vind een cosmetische kliniek</h1>
+<h1>{{ t('index.title') }}</h1>
+<p class="muted">Gesponsorde klinieken staan bovenaan en zijn gemarkeerd. <a href="{{ url_for('how_we_rank') }}">Hoe wij rangschikken</a></p>
 <form class="card" method="get">
-  <input name="q" placeholder="Zoek op kliniek of behandeling" value="{{ q }}">
-  <select name="service"><option value="">Alle behandelingen</option>
+  <input name="q" placeholder="{{ t('index.search_placeholder') }}" value="{{ q }}">
+  <select name="service"><option value="">{{ t('index.all_treatments') }}</option>
   {% for n in tree %}<option value="{{ n.cat.id }}" {% if service_id==n.cat.id %}selected{% endif %}>{{ n.cat.name }}</option>
     {% for s in n.subs %}<option value="{{ s.id }}" {% if service_id==s.id %}selected{% endif %}>&nbsp;&nbsp;- {{ s.name }}</option>{% endfor %}
   {% endfor %}</select>
-  <select name="city"><option value="">Alle steden</option>{% for ct in cities %}<option {% if ct==city %}selected{% endif %}>{{ ct }}</option>{% endfor %}</select>
-  <button>Zoeken</button>
+  <select name="city"><option value="">{{ t('index.all_cities') }}</option>{% for ct in cities %}<option {% if ct==city %}selected{% endif %}>{{ ct }}</option>{% endfor %}</select>
+  <button>{{ t('index.search') }}</button>
 </form>
 {% for r in results %}
 <div class="card clinic-result">
   <h2 style="margin:.2rem 0"><a href="{{ url_for('clinic_profile', slug=r.clinic.slug) }}">{{ r.clinic.name }}</a>
-  {% if is_featured(r.clinic) %}<span class="badge">Uitgelicht</span>{% endif %}</h2>
+  {% if is_featured(r.clinic) %}<a class="badge" href="{{ url_for('how_we_rank') }}" title="Betaalde plaatsing">Uitgelicht &middot; gesponsord</a>{% endif %}</h2>
   {% if r.free_slots %}<span class="badge tier">Direct online boeken</span>{% endif %}
   <div class="muted">{{ r.clinic.city }} &middot; {{ r.avg_rating|stars }} ({{ r.review_count }} reviews) &middot; {{ r.n_treatments }} behandelingen{% if show_prices and r.min_price is not none %} vanaf {{ r.min_price|euro }}{% endif %} &middot; score {{ r.score }}</div>
   <p>{{ r.clinic.description[:200] }}</p>
-  <a class="btn" href="{{ track('request', clinic=r.clinic.id) }}">Afspraak aanvragen</a>
+  <a class="btn" href="{{ track('request', clinic=r.clinic.id) }}">{{ t('cta.request') }}</a>
   <label style="display:inline"><input type="checkbox" form="compare-form" name="c" value="{{ r.clinic.id }}"> vergelijk</label>
 </div>
-{% else %}<p>Geen klinieken gevonden.</p>{% endfor %}
-<form id="compare-form" method="get" action="{{ url_for('compare') }}"><button>Vergelijk 2 geselecteerde klinieken</button></form>
+{% else %}<p>{{ t('index.none') }}</p>{% endfor %}
+<form id="compare-form" method="get" action="{{ url_for('compare') }}"><button>{{ t('index.compare_selected') }}</button></form>
 {% endblock %}

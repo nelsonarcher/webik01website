@@ -49,6 +49,11 @@ def close_db(_exc=None):
 
 
 MIGRATIONS = [  # (table, column, DDL) for databases created by older versions
+    ("users", "email_verified_at", "ALTER TABLE users ADD COLUMN email_verified_at TEXT"),
+    ("clinics", "email_verified_at", "ALTER TABLE clinics ADD COLUMN email_verified_at TEXT; "
+     "UPDATE clinics SET email_verified_at=created_at"),  # existing clinics count as verified
+    ("clinics", "logo_url", "ALTER TABLE clinics ADD COLUMN logo_url TEXT NOT NULL DEFAULT ''"),
+    ("doctors", "email_verified_at", "ALTER TABLE doctors ADD COLUMN email_verified_at TEXT"),
     ("clinics", "analytics_addon", "ALTER TABLE clinics ADD COLUMN analytics_addon INTEGER NOT NULL DEFAULT 0"),
     ("clinics", "featured_until", "ALTER TABLE clinics ADD COLUMN featured_until TEXT"),
     ("doctors", "email", "ALTER TABLE doctors ADD COLUMN email TEXT"),
@@ -63,7 +68,8 @@ def migrate(conn):
     for table, column, ddl in MIGRATIONS:
         cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
         if cols and column not in cols:
-            conn.execute(ddl)
+            for stmt in ddl.split("; "):
+                conn.execute(stmt)
 
 
 def init_db(conn):

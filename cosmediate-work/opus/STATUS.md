@@ -11,7 +11,8 @@ mail is written to an `outbox` table that you can view in the admin.
 cd cosmediate-work/opus
 ./run.sh            # creates .venv + installs Flask on first run, creates/seeds cosmediate.db,
                     # serves http://127.0.0.1:5000  (PORT=5077 ./run.sh for another port)
-./test.sh           # runs the pytest suite (104 tests, ~17 s)
+docker compose up --build   # production-style: gunicorn + jobs worker, data in a volume (needs .env, see .env.example)
+./test.sh           # runs the pytest suite (129 tests, ~20 s)
 .venv/bin/flask --app cosmediate run-jobs   # process due jobs (cron entry point for review invites)
 ```
 
@@ -28,6 +29,9 @@ Env vars: `COSMEDIATE_DB` (db path), `COSMEDIATE_SECRET` (session key), `COSMEDI
 (used in mailed links), `COSMEDIATE_GATE_PRICES=1` (hide prices until email capture),
 `COSMEDIATE_REQUIRE_CONSENT=1` (tracking cookies only after opt-in on the cookie banner).
 To reset the demo data, delete `cosmediate.db` and start again.
+Defaults are now production-leaning: email verification is on, so customers must click the link from the outbox
+(`/admin/jobs`) before reviewing or booking, and tracking is opt-in. For a quick click-through demo, run
+`COSMEDIATE_REQUIRE_VERIFICATION=0 COSMEDIATE_REQUIRE_CONSENT=0 ./run.sh`.
 
 ## Layout
 
@@ -37,6 +41,9 @@ To reset the demo data, delete `cosmediate.db` and start again.
 - `cosmediate/ph2.py` - Phase 2 routes: compare, clinic analytics, payment flows, repeat-treatment subscriptions.
 - `cosmediate/payments.py` - payment provider abstraction (FakeProvider, MollieProvider skeleton), fulfilment,
   commissions, subscription renewals.
+- `cosmediate/prod.py` - email verification, uploads, health check, production config check, retention purge.
+- `cosmediate/i18n.py` - NL/EN string table (Dutch default).
+- `wsgi.py`, `gunicorn.conf.py`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `.dockerignore` - deployment.
 - `cosmediate/schema.sql` - SQLite schema; `cosmediate/db.py` - connection helpers + small column migrations.
 - `cosmediate/seed.py` - fictional demo data.
 - `cosmediate/templates/*.html` - minimal Jinja UI (Dutch copy).
@@ -205,6 +212,63 @@ not the account exists).
 - Remaining: prepaid plans/discounts (schema already allows payment kind `user_subscription`), auto-booking a slot,
   a clinic-side list of individual subscribers (the analytics dashboard shows counts per treatment).
 
+## Production-readiness pass (after Phase 2, same session)
+
+### Email verification (DONE)
+- Customer, clinic and doctor registration sends a verification link to the outbox (`/verify/<token>`, single use,
+  valid 3 days; "opnieuw sturen" via `POST /verify/resend` on the account and clinic dashboard).
+- With `REQUIRE_EMAIL_VERIFICATION` (env `COSMEDIATE_REQUIRE_VERIFICATION`, default on), posting a review, booking
+  a slot or starting a repeat subscription requires a logged-in customer with a verified email. Review invites (the
+  token proves the email) and non-binding appointment requests still work without an account. Unverified clinics are
+  not listed in search, and their dashboard shows a banner. Seeded and pre-existing clinics count as verified (migration).
+- The test suite runs with verification off (`tests/conftest.py`). `tests/test_prod.py` covers it switched on.
+
+### Image upload (DONE)
+- Treatments (`image_file`) and clinic logos (`/manage/<id>/logo`, shown on the profile) accept uploads to a local
+  store (`COSMEDIATE_UPLOADS`, default `uploads/`), served at `/uploads/<name>` with `nosniff`. Validation:
+  extension png/jpg/jpeg/gif/webp + magic bytes (SVG/HTML rejected), max 2 MB (`COSMEDIATE_MAX_UPLOAD_KB`), random file
+  names, path-traversal safe. URL support is kept (http(s) only).
+- Remaining: image resizing/thumbnails, object storage (S3) for multi-host deploys, deleting old files.
+
+### Deploy setup (DONE; Docker build not run here: no Docker daemon in this sandbox, `docker compose config` validates)
+- `gunicorn -c gunicorn.conf.py wsgi:app` (preload, 2 workers, logs to stdout). I booted it locally in production
+  mode: `/healthz` returned `{"status":"ok","db":"ok"}`, and cookies came back with `Secure; HttpOnly; SameSite=Lax`.
+- `Dockerfile` (python:3.12-slim, non-root user, `/data` volume, HEALTHCHECK on `/healthz`) and `docker-compose.yml`
+  (web + a jobs worker running `flask --app cosmediate run-jobs` every 10 min, shared volume). Config comes only from
+  env (`.env.example`): `COSMEDIATE_SECRET`, `COSMEDIATE_DB`, `COSMEDIATE_UPLOADS`, `COSMEDIATE_ADMIN_PASSWORD`,
+  `COSMEDIATE_BASE_URL`, `COSMEDIATE_SECURE_COOKIES`, `COSMEDIATE_PAYMENT_PROVIDER`, `COSMEDIATE_MOLLIE_KEY`,
+  `COSMEDIATE_REQUIRE_VERIFICATION`, `COSMEDIATE_REQUIRE_CONSENT`, `COSMEDIATE_SEED_DEMO`.
+- With `COSMEDIATE_ENV=production` the app refuses to start if any of these holds: the secret is the default or
+  shorter than 32 chars; the admin password is `admin` or shorter than 12 chars; secure cookies are off; CSRF is off;
+  the provider is Mollie without a key; the base URL is not https.
+- Remaining: HTTPS termination/reverse proxy config, backups of the SQLite volume (or move to Postgres), real SMTP.
+
+### Dutch default + NL/EN strings (DONE, basic)
+- `cosmediate/i18n.py`: Dutch default, `?lang=en` switches and is remembered in a `lang` cookie; NL/EN toggle in the
+  header. Translated: navigation, search page, and the main clinic-profile headings/buttons. Other pages stay Dutch.
+- Remaining: the full UI, flash messages and emails; a proper gettext catalogue.
+
+### Fixes from the cross-review (`cosmediate-work/fable/07-prototype-review.md`)
+Done, because they were quick and high priority:
+- Row 1: the paid badge now reads "Uitgelicht · gesponsord" and links to a new `/hoe-wij-rangschikken` page explaining
+  the ranking factors; the listing has a disclosure line.
+- Row 2: the comparison no longer shows the badge in the header; a note below the table says which clinic is sponsored
+  and that this does not affect the comparison.
+- Row 19: tier ("Type 1/2/3") removed from the public profile and the comparison.
+- Row 8: account deletion now also blanks name/email/phone/message on that person's appointments.
+- Row 9: "Deel hier geen medische gegevens" note under the free-text field of the request form.
+- Row 11: a retention purge runs with the periodic jobs: review IPs after 6 months, clicks/page views after 13 months,
+  outbox after 6 months, email-only leads without appointments after 12 months.
+- Row 12: tracking is now opt-in by default (`COSMEDIATE_REQUIRE_CONSENT` defaults to 1; tests run with it off).
+Not done; these need team or legal decisions, or would change behaviour the existing tests pin down:
+- Row 3: drop or cap the click term in ranking.
+- Rows 4/21: count only verified reviews; minimum of 5 reviews before showing a score.
+- Rows 5/6: price list in config; bill only confirmed new clients, with a cap and a dispute state.
+- Row 7: rename "Botox" and exclude prescription-medicine treatments from promotion and reminders.
+- Row 10: a draft privacy page (`/privacy`, footer link) and a data-sharing notice on the request form were
+  added; still to do: an explicit consent checkbox with a stored timestamp/version, and terms of use. Row 14: 18+ check. Rows 16-18/20: richer comparison and certificate
+  verification fields. Also keep clinic type and plan as separate fields (today a subscription moves tier 1 to tier 2).
+
 ## Known limitations
 - Flask dev server only; there is no production WSGI/deploy config.
 - Single SQLite file; migrations are a minimal add-column helper (`db.MIGRATIONS`).
@@ -212,5 +276,5 @@ not the account exists).
   by the ip_burst heuristic).
 - Anonymous clicks from visitors who declined cookies all share an empty cookie id, so for ranking they count as
   one click per day per clinic.
-- Email addresses are never verified (accounts, reviews without invite).
+- Email verification exists for accounts, but appointment requests stay possible with an unverified email.
 - When you demo locally, every review comes from 127.0.0.1, so the 4th review within 24 h is auto-rejected (`ip_burst`).

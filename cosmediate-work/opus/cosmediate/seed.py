@@ -32,7 +32,7 @@ def seed(conn):
         slug = name.lower().replace(" ", "-")
         cid = conn.execute(
             "INSERT INTO clinics (name, slug, city, description, tier, billing_model, featured, email,"
-            " password_hash, website) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            " password_hash, website, email_verified_at) VALUES (?,?,?,?,?,?,?,?,?,?, datetime('now'))",
             (name, slug, city, desc, tier, billing, featured, f"kliniek{i}@example.com", pw,
              f"https://example.com/kliniek{i}")).lastrowid
         clinic_ids.append(cid)

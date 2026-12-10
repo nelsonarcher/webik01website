@@ -17,6 +17,12 @@
 <p class="muted">Analytics: {{ 'actief' if analytics_allowed(c) else 'niet actief (type 2/3 of add-on)' }}
 {% set sub = clinic_subscription(c.id) %}{% if sub %} &middot; Abonnement: {{ sub.status }}{% if sub.current_period_end %} t/m {{ sub.current_period_end[:10] }}{% endif %}
 {% if sub.status == 'active' %}<form class="inline" method="post" action="{{ url_for('cancel_clinic_subscription', clinic_id=c.id) }}">{{ csrf_field() }}<button class="danger">Opzeggen</button></form>{% endif %}{% endif %}</p></div>
+{% if not c.email_verified_at %}<div class="flash error">E-mailadres nog niet bevestigd: je kliniek staat nog niet in de zoekresultaten.
+<form class="inline" method="post" action="{{ url_for('resend_verification') }}">{{ csrf_field() }}<button class="secondary">Opnieuw sturen</button></form></div>{% endif %}
+<h2>Logo</h2>
+<form class="card" method="post" enctype="multipart/form-data" action="{{ url_for('clinic_logo', clinic_id=c.id) }}">{{ csrf_field() }}
+  {% if c.logo_url %}<img src="{{ c.logo_url }}" alt="logo" style="max-height:60px"><br>{% endif %}
+  <input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp"> of URL <input name="logo_url" value="{{ c.logo_url }}" size="30"> <button>Opslaan</button></form>
 <h2>Profiel</h2>
 <form class="card" method="post">{{ csrf_field() }}
   <label>Naam <input name="name" value="{{ c.name }}"></label>
@@ -28,19 +34,19 @@
 
 <h2 id="treatments">Behandelingen</h2>
 {% for t in treatments %}
-<form class="card" method="post" action="{{ url_for('save_treatment', clinic_id=c.id, tid=t.id) }}">{{ csrf_field() }}
+<form class="card" method="post" enctype="multipart/form-data" action="{{ url_for('save_treatment', clinic_id=c.id, tid=t.id) }}">{{ csrf_field() }}
   <input name="name" value="{{ t.name }}" required> {{ service_select(t.service_id) }}
   <input name="price" value="{{ '%.2f'|format(t.price_cents/100) if t.price_cents is not none else '' }}" size="7" placeholder="prijs €">
-  <input name="image_url" value="{{ t.image_url }}" placeholder="afbeelding URL" size="30">
+  <input name="image_url" value="{{ t.image_url }}" placeholder="afbeelding URL" size="30"> of <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp">
   <select name="active"><option value="1" {% if t.active %}selected{% endif %}>actief</option><option value="0" {% if not t.active %}selected{% endif %}>inactief</option></select><br>
   <textarea name="description" rows="2" cols="70">{{ t.description }}</textarea><br>
   <button>Opslaan</button> <button class="danger" name="delete" value="1">Verwijderen</button>
 </form>
 {% endfor %}
-<form class="card" method="post" action="{{ url_for('save_treatment', clinic_id=c.id) }}">{{ csrf_field() }}
+<form class="card" method="post" enctype="multipart/form-data" action="{{ url_for('save_treatment', clinic_id=c.id) }}">{{ csrf_field() }}
   <strong>Nieuwe behandeling</strong><br>
   <input name="name" placeholder="naam" required> {{ service_select(None) }}
-  <input name="price" size="7" placeholder="prijs €"> <input name="image_url" placeholder="afbeelding URL" size="30"><br>
+  <input name="price" size="7" placeholder="prijs €"> <input name="image_url" placeholder="afbeelding URL" size="30"> of <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp"><br>
   <textarea name="description" rows="2" cols="70" placeholder="omschrijving"></textarea><br>
   <button>Toevoegen</button>
 </form>

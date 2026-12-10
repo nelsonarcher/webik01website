@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS clinics (
     uses_booking INTEGER NOT NULL DEFAULT 0,
     featured INTEGER NOT NULL DEFAULT 0,          -- paid "featured" placement
     featured_until TEXT,
-    analytics_addon INTEGER NOT NULL DEFAULT 0,   -- paid analytics upsell (PH2)                          -- optional end of paid period (NULL = open-ended)
+    analytics_addon INTEGER NOT NULL DEFAULT 0,   -- paid analytics upsell (PH2)
+    email_verified_at TEXT,
+    logo_url TEXT NOT NULL DEFAULT '',                          -- optional end of paid period (NULL = open-ended)
     email TEXT NOT NULL UNIQUE,                   -- clinic account login
     password_hash TEXT,
     website TEXT NOT NULL DEFAULT '',
@@ -59,6 +61,7 @@ CREATE TABLE IF NOT EXISTS doctors (
     bio TEXT NOT NULL DEFAULT '',
     big_number TEXT NOT NULL DEFAULT '',
     email TEXT,                  -- set when the doctor has an own account
+    email_verified_at TEXT,
     password_hash TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -94,6 +97,7 @@ CREATE TABLE IF NOT EXISTS users (
     source TEXT NOT NULL DEFAULT 'register',      -- register | clinic_capture | review | appointment
     source_clinic_id INTEGER REFERENCES clinics(id),
     marketing_opt_in INTEGER NOT NULL DEFAULT 0,
+    email_verified_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -291,4 +295,13 @@ CREATE TABLE IF NOT EXISTS user_subscriptions (
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'canceled')),
     next_due_at TEXT NOT NULL,
     created_at TEXT NOT NULL
+);
+
+-- Email verification tokens (users / clinics / doctors)
+CREATE TABLE IF NOT EXISTS email_verifications (
+    token TEXT PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('user', 'clinic', 'doctor')),
+    account_id INTEGER NOT NULL,
+    expires_at TEXT NOT NULL,
+    used INTEGER NOT NULL DEFAULT 0
 );

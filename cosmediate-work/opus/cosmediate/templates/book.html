@@ -8,6 +8,7 @@
   <label>E-mail <input type="email" name="email" required value="{{ g.user.email if g.user else '' }}"></label>
   <label>Telefoon <input name="phone"></label>
   <label>Behandeling <select name="treatment_id"><option value="">-</option>{% for t in treatments %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" name="age_18" value="1" required> Ik ben 18 jaar of ouder</label>
   <button>Bevestig boeking</button>
 </form>{% endif %}
 {% endblock %}

@@ -7,7 +7,7 @@
 </form>
 {% if cols %}
 <table class="compare">
-<tr><th></th>{% for x in cols %}<th><a href="{{ url_for('clinic_profile', slug=x.clinic.slug) }}">{{ x.clinic.name }}</a> {% if x.featured %}<span class="badge">Uitgelicht</span>{% endif %}</th>{% endfor %}</tr>
+<tr><th></th>{% for x in cols %}<th><a href="{{ url_for('clinic_profile', slug=x.clinic.slug) }}">{{ x.clinic.name }}</a></th>{% endfor %}</tr>
 <tr><td>Stad</td>{% for x in cols %}<td>{{ x.clinic.city }}</td>{% endfor %}</tr>
 <tr><td>Diensten</td>{% for x in cols %}<td>{{ x.services|join(', ') or '-' }}</td>{% endfor %}</tr>
 <tr><td>Behandelingen</td>{% for x in cols %}<td>{{ x.subs|join(', ') or '-' }} ({{ x.n_treatments }})</td>{% endfor %}</tr>
@@ -16,8 +16,9 @@
 <tr><td>Aantal reviews</td>{% for x in cols %}<td>{{ x.review_count }}</td>{% endfor %}</tr>
 <tr><td>Artsen</td>{% for x in cols %}<td>{% for d in x.doctors %}<a href="{{ url_for('doctor_profile', slug=d.slug) }}">{{ d.name }}</a>{% if not loop.last %}, {% endif %}{% else %}-{% endfor %}</td>{% endfor %}</tr>
 <tr><td>Certificaten</td>{% for x in cols %}<td>{{ x.certs|join(', ') or '-' }}</td>{% endfor %}</tr>
-<tr><td>Type</td>{% for x in cols %}<td>Type {{ x.clinic.tier }}</td>{% endfor %}</tr>
 <tr><td></td>{% for x in cols %}<td><a class="btn" href="{{ track('book', clinic=x.clinic.id, to=url_for('clinic_profile', slug=x.clinic.slug) ~ '#request') }}">Boek bij {{ x.clinic.name }}</a></td>{% endfor %}</tr>
 </table>
+{% set sponsored = cols|selectattr('featured')|map(attribute='clinic.name')|list %}
+{% if sponsored %}<p class="muted">Uitgelicht (gesponsord): {{ sponsored|join(', ') }}. Betaalde plaatsing heeft geen invloed op deze vergelijking. <a href="{{ url_for('how_we_rank') }}">Hoe wij rangschikken</a></p>{% endif %}
 {% endif %}
 {% endblock %}

@@ -15,7 +15,9 @@ from cosmediate.seed import seed  # noqa: E402
 def app(tmp_path):
     db = str(tmp_path / "test.db")
     app = create_app({"DATABASE": db, "TESTING": True, "ADMIN_PASSWORD": "pw",
-                      "BASE_URL": "http://test", "CSRF_ENABLED": False})
+                      "BASE_URL": "http://test", "CSRF_ENABLED": False,
+                      "REQUIRE_EMAIL_VERIFICATION": False,
+                      "TRACKING_REQUIRES_CONSENT": False, "REQUIRE_AGE_CONFIRMATION": False, "UPLOAD_FOLDER": str(tmp_path / "uploads")})
     conn = connect(db)
     seed(conn)
     conn.close()

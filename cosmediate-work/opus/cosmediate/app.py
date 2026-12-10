@@ -13,6 +13,7 @@ from markupsafe import Markup
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import logic
+from .prod import send_verification
 from .db import close_db, connect, execute, get_db, init_db, parse_ts, query, ts, utcnow
 
 HERE = os.path.dirname(__file__)
@@ -55,15 +56,33 @@ def create_app(config=None):
         DATABASE=os.environ.get("COSMEDIATE_DB", os.path.join(os.path.dirname(HERE), "cosmediate.db")),
         ADMIN_PASSWORD=os.environ.get("COSMEDIATE_ADMIN_PASSWORD", "admin"),
         SUPPORT_EMAIL="support@cosmediate.example",
+        UPLOAD_FOLDER=os.environ.get("COSMEDIATE_UPLOADS", os.path.join(os.path.dirname(HERE), "uploads")),
+        MAX_UPLOAD_BYTES=int(os.environ.get("COSMEDIATE_MAX_UPLOAD_KB", "2048")) * 1024,
+        MAX_CONTENT_LENGTH=8 * 1024 * 1024,
+        PAYMENT_PROVIDER=os.environ.get("COSMEDIATE_PAYMENT_PROVIDER", "fake"),
+        MOLLIE_API_KEY=os.environ.get("COSMEDIATE_MOLLIE_KEY", ""),
+        SESSION_COOKIE_SECURE=os.environ.get("COSMEDIATE_SECURE_COOKIES") == "1",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        ENV_NAME=os.environ.get("COSMEDIATE_ENV", "development"),
         BASE_URL=os.environ.get("COSMEDIATE_BASE_URL", "http://localhost:5000"),
         CSRF_ENABLED=True,
+        REQUIRE_AGE_CONFIRMATION=os.environ.get("COSMEDIATE_REQUIRE_AGE", "1") == "1",
+        # Customers must verify their email before reviewing/booking; unverified clinics are unlisted
+        REQUIRE_EMAIL_VERIFICATION=os.environ.get("COSMEDIATE_REQUIRE_VERIFICATION", "1") == "1",
         # When True, tracking cookies are only set after the visitor accepts the banner (opt-in)
-        TRACKING_REQUIRES_CONSENT=os.environ.get("COSMEDIATE_REQUIRE_CONSENT") == "1",
+        TRACKING_REQUIRES_CONSENT=os.environ.get("COSMEDIATE_REQUIRE_CONSENT", "1") == "1",
         # When True, treatment prices are only shown after email capture/login
         CAPTURE_GATES_PRICES=os.environ.get("COSMEDIATE_GATE_PRICES") == "1",
     )
     if config:
         app.config.update(config)
+
+    if app.config["ENV_NAME"] == "production":
+        from .prod import production_problems
+        problems = production_problems(app.config)
+        if problems:
+            raise RuntimeError("Refusing to start in production:\n- " + "\n- ".join(problems))
 
     with app.app_context():
         conn = connect(app.config["DATABASE"])
@@ -178,10 +197,11 @@ def create_app(config=None):
     def save_identity(resp):
         year = 60 * 60 * 24 * 365
         if getattr(g, "set_cookie_id", False):
-            resp.set_cookie("cm_cid", g.cookie_id, max_age=year, httponly=True, samesite="Lax")
+            resp.set_cookie("cm_cid", g.cookie_id, max_age=year, httponly=True, samesite="Lax",
+                            secure=app.config["SESSION_COOKIE_SECURE"])
         if getattr(g, "set_attribution", False):
             resp.set_cookie("cm_src", json.dumps(g.attribution), max_age=60 * 60 * 24 * 30,
-                            httponly=True, samesite="Lax")
+                            httponly=True, samesite="Lax", secure=app.config["SESSION_COOKIE_SECURE"])
         return resp
 
     # ------------------------------------------------------- guards ----
@@ -222,10 +242,20 @@ def create_app(config=None):
         city = request.args.get("city", "").strip()
         q = request.args.get("q", "").strip()
         results = logic.ranked_clinics(service_id, city or None, q or None)
+        if app.config["REQUIRE_EMAIL_VERIFICATION"]:  # unverified clinics are not listed
+            results = [r for r in results if r["clinic"]["email_verified_at"]]
         cities = [r["city"] for r in query("SELECT DISTINCT city FROM clinics WHERE city!='' ORDER BY city")]
         show_prices = bool(g.user) or session.get("captured_email") or not app.config["CAPTURE_GATES_PRICES"]
         return render_template("index.html", results=results, tree=services_tree(), cities=cities,
                                service_id=service_id, city=city, q=q, show_prices=show_prices)
+
+    @app.route("/privacy")
+    def privacy():
+        return render_template("privacy.html")
+
+    @app.route("/hoe-wij-rangschikken")
+    def how_we_rank():
+        return render_template("how_we_rank.html")
 
     @app.route("/clinic/<slug>")
     def clinic_profile(slug):
@@ -480,7 +510,8 @@ def create_app(config=None):
                                       "VALUES (?,?,?,?,?)", (email, request.form.get("name", ""),
                                                              generate_password_hash(pw), "register", ts(utcnow())))
                     session["user_id"] = uid
-                    flash("Account aangemaakt.", "ok")
+                    send_verification(app, "user", uid, email)
+                    flash("Account aangemaakt. Bevestig je e-mailadres via de link in je mail.", "ok")
                     nxt = request.args.get("next", "")
                     return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("account"))
         return render_template("auth.html", mode="register", title="Account aanmaken")
@@ -561,7 +592,9 @@ def create_app(config=None):
         email, uid = g.user["email"], g.user["id"]
         anon = f"deleted-{uid}@invalid"
         execute("UPDATE reviews SET email=?, ip='' WHERE lower(email)=?", (anon, email))
-        execute("UPDATE appointments SET user_id=NULL WHERE user_id=?", (uid,))
+        # appointments are health-related: keep only what invoicing needs
+        execute("UPDATE appointments SET user_id=NULL, name='', email=?, phone='', message='' "
+                "WHERE user_id=? OR lower(email)=?", (anon, uid, email))
         execute("DELETE FROM users WHERE id=?", (uid,))
         session.clear()
         flash("Je account en gegevens zijn verwijderd.", "ok")
@@ -588,6 +621,7 @@ def create_app(config=None):
                               (name, unique_slug("clinics", name), f.get("city", "").strip(),
                                f.get("description", "").strip(), tier, billing, email,
                                generate_password_hash(pw), clean_url(f.get("website")), ts(utcnow())))
+                send_verification(app, "clinic", cid, email)
                 session["clinic_id"], session["clinic_role"] = cid, "owner"
                 session.pop("clinic_user_id", None)
                 flash("Kliniek geregistreerd.", "ok")
@@ -693,7 +727,17 @@ def create_app(config=None):
             return redirect(url_for("manage_clinic", clinic_id=clinic_id) + "#treatments")
         name = f.get("name", "").strip()
         image = f.get("image_url", "").strip()
-        if image and not re.match(r"^https?://", image):
+        upload = request.files.get("image_file")
+        if upload and upload.filename:
+            from .prod import UploadError, save_upload
+            try:
+                image = save_upload(app, upload, f"t{clinic_id}")
+            except UploadError as exc:
+                flash(str(exc), "error")
+                return redirect(url_for("manage_clinic", clinic_id=clinic_id) + "#treatments")
+        elif image and not re.match(r"^https?://", image) and not (
+                image.startswith("/uploads/") and tid and query(
+                    "SELECT 1 FROM treatments WHERE id=? AND image_url=?", (tid, image), one=True)):
             flash("Afbeelding moet een http(s) URL zijn.", "error")
             return redirect(url_for("manage_clinic", clinic_id=clinic_id) + "#treatments")
         if not name:
@@ -854,6 +898,7 @@ def create_app(config=None):
                               " created_at) VALUES (?,?,?,?,?,?,?)",
                               (name, unique_slug("doctors", name), f.get("expertise", "").strip(),
                                f.get("big_number", "").strip(), email, generate_password_hash(pw), ts(utcnow())))
+                send_verification(app, "doctor", did, email)
                 session["doctor_id"] = did
                 flash("Arts-account aangemaakt. Koppel je nu aan je kliniek(en).", "ok")
                 return redirect(url_for("doctor_dashboard"))
@@ -1093,6 +1138,10 @@ def create_app(config=None):
 
     from .ph2 import register_ph2
     register_ph2(app)
+    from .prod import register_prod
+    register_prod(app)
+    from .i18n import register_i18n
+    register_i18n(app)
 
     @app.cli.command("run-jobs")
     def run_jobs_cmd():

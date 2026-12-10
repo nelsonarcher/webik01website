@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Cosmediate{% endblock %} - Cosmediate</title>
@@ -24,14 +24,15 @@ form.inline{display:inline}
 <body>
 <header>
   <a class="brand" href="{{ url_for('index') }}">Cosmediate</a>
-  <a href="{{ url_for('index') }}">Klinieken</a>
-  <a href="{{ url_for('doctors_list') }}">Artsen</a>
-  <a href="{{ url_for('compare') }}">Vergelijken</a>
-  {% if g.user %}<a href="{{ url_for('account') }}">{{ g.user.email }}</a>{% else %}<a href="{{ url_for('login') }}">Inloggen</a> <a href="{{ url_for('register') }}">Registreren</a>{% endif %}
-  {% if g.clinic_account %}<a href="{{ url_for('clinic_dashboard') }}">Mijn kliniek</a>{% else %}<a href="{{ url_for('clinic_register') }}">Voor klinieken</a>{% endif %}
-  {% if g.doctor_account %}<a href="{{ url_for('doctor_dashboard') }}">Mijn artsprofiel</a>{% else %}<a href="{{ url_for('doctor_register') }}">Voor artsen</a>{% endif %}
+  <a href="{{ url_for('index') }}">{{ t('nav.clinics') }}</a>
+  <a href="{{ url_for('doctors_list') }}">{{ t('nav.doctors') }}</a>
+  <a href="{{ url_for('compare') }}">{{ t('nav.compare') }}</a>
+  {% if g.user %}<a href="{{ url_for('account') }}">{{ g.user.email }}</a>{% else %}<a href="{{ url_for('login') }}">{{ t('nav.login') }}</a> <a href="{{ url_for('register') }}">{{ t('nav.register') }}</a>{% endif %}
+  {% if g.clinic_account %}<a href="{{ url_for('clinic_dashboard') }}">Mijn kliniek</a>{% else %}<a href="{{ url_for('clinic_register') }}">{{ t('nav.for_clinics') }}</a>{% endif %}
+  {% if g.doctor_account %}<a href="{{ url_for('doctor_dashboard') }}">Mijn artsprofiel</a>{% else %}<a href="{{ url_for('doctor_register') }}">{{ t('nav.for_doctors') }}</a>{% endif %}
   {% if g.is_admin %}<a href="{{ url_for('admin_home') }}">Admin</a>{% endif %}
-  {% if g.user or g.clinic_account or g.doctor_account or g.is_admin %}<a href="{{ url_for('logout') }}">Uitloggen</a>{% endif %}
+  {% if g.user or g.clinic_account or g.doctor_account or g.is_admin %}<a href="{{ url_for('logout') }}">{{ t('nav.logout') }}</a>{% endif %}
+  <a href="?lang={{ 'en' if lang == 'nl' else 'nl' }}">{{ 'EN' if lang == 'nl' else 'NL' }}</a>
 </header>
 <main>
 {% if g.consent is none %}<div class="card" id="consent" style="background:#fffbe6">
@@ -41,4 +42,5 @@ form.inline{display:inline}
 {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
 {% block content %}{% endblock %}
 </main>
+<footer style="max-width:1000px;margin:2rem auto;padding:0 1rem" class="muted"><a href="{{ url_for('privacy') }}">Privacy</a> &middot; <a href="{{ url_for('how_we_rank') }}">Hoe wij rangschikken</a> &middot; <a href="{{ url_for('support') }}">Contact</a></footer>
 </body></html>
