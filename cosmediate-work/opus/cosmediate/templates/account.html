@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Mijn account{% endblock %}
+{% block content %}
+<h1>Mijn account</h1><p>{{ g.user.email }}</p>
+<h2>Mijn afspraken</h2>
+<table><tr><th>Kliniek</th><th>Status</th><th>Datum</th><th></th></tr>
+{% for a in appts %}<tr><td>{{ a.clinic_name }}</td><td>{{ a.status }}</td><td>{{ a.appointment_at or a.preferred_date }}</td><td>{% if a.manage_token and a.status != 'cancelled' %}<a href="{{ url_for('manage_appointment', token=a.manage_token) }}">beheren</a>{% endif %}</td></tr>{% endfor %}</table>
+<h2>Privacy</h2>
+<form method="post" action="{{ url_for('account_delete') }}" onsubmit="return confirm('Account definitief verwijderen?')">{{ csrf_field() }}<button class="danger">Verwijder mijn account en gegevens</button></form>
+{% endblock %}

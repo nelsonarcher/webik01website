@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Jobs{% endblock %}
+{% block content %}<h1>Jobs, outbox &amp; support</h1>{% include "admin_nav.html" %}
+<form method="post">{{ csrf_field() }}<button>Verwerk jobs die nu due zijn ({{ now }} UTC)</button></form>
+<h2>Jobs</h2><table><tr><th>#</th><th>Soort</th><th>Payload</th><th>Run at</th><th>Status</th></tr>
+{% for j in jobs %}<tr><td>{{ j.id }}</td><td>{{ j.kind }}</td><td>{{ j.payload }}</td><td>{{ j.run_at }}</td><td>{{ j.status }} {{ j.error }}</td></tr>{% endfor %}</table>
+<h2>Outbox (niet echt verzonden)</h2><table><tr><th>Aan</th><th>Onderwerp</th><th>Inhoud</th><th>Tijd</th></tr>
+{% for m in outbox %}<tr><td>{{ m.to_email }}</td><td>{{ m.subject }}</td><td>{{ m.body }}</td><td>{{ m.created_at }}</td></tr>{% endfor %}</table>
+<h2>Supportverzoeken</h2><table><tr><th>Van</th><th>Kliniek</th><th>Onderwerp</th><th>Bericht</th><th>Status</th></tr>
+{% for s in support_rows %}<tr><td>{{ s.email }}</td><td>{{ s.clinic_name or '' }}</td><td>{{ s.subject }}</td><td>{{ s.message }}</td><td>{{ s.status }}{% if s.status == 'open' %} <form class="inline" method="post" action="{{ url_for('admin_close_support', sid=s.id) }}">{{ csrf_field() }}<button>Sluiten</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% endblock %}

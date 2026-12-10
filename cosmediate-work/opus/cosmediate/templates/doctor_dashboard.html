@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Mijn artsprofiel{% endblock %}
+{% block content %}
+<h1>{{ d.name }}</h1>
+<p><a href="{{ url_for('doctor_profile', slug=d.slug) }}">Bekijk publiek profiel</a> &middot; "Boek"-clicks: <strong>{{ book_clicks }}</strong></p>
+<h2>Profiel</h2>
+<form class="card" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="profile">
+  <label>Naam <input name="name" value="{{ d.name }}"></label>
+  <label>Expertise <input name="expertise" value="{{ d.expertise }}"></label>
+  <label>BIG-nummer <input name="big_number" value="{{ d.big_number }}"></label>
+  <label>Bio <textarea name="bio" rows="3" cols="60">{{ d.bio }}</textarea></label>
+  <button>Opslaan</button>
+</form>
+<h2>Certificaten</h2>
+{% for ce in certs %}<form class="inline" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="del_cert"><input type="hidden" name="cert_id" value="{{ ce.id }}">{{ ce.name }}{% if ce.year %} ({{ ce.year }}){% endif %} <button class="danger">x</button></form><br>{% endfor %}
+<form class="card" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="add_cert">
+  <input name="name" placeholder="bv. NVCG" required> <input name="year" size="5" placeholder="jaar"> <button>Toevoegen</button></form>
+<h2>Klinieken</h2>
+{% for c in linked %}<div class="card">{{ c.name }} <span class="muted">{{ c.city }}</span>
+  <form class="inline" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="unlink"><input type="hidden" name="clinic_id" value="{{ c.id }}"><button class="danger">Ontkoppel</button></form></div>{% endfor %}
+{% for c in pending %}<div class="card muted">{{ c.name }} - wacht op goedkeuring kliniek</div>{% endfor %}
+<form class="card" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="request_link">
+  <select name="clinic_id">{% for c in clinics %}<option value="{{ c.id }}">{{ c.name }} ({{ c.city }})</option>{% endfor %}</select>
+  <button>Koppelverzoek sturen</button></form>
+{% endblock %}

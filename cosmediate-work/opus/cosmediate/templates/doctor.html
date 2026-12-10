@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ d.name }}{% endblock %}
+{% block content %}
+<h1>{{ d.name }}</h1>
+<p class="muted">{{ d.expertise }}{% if d.big_number %} &middot; BIG {{ d.big_number }}{% endif %}</p>
+<p>{{ d.bio }}</p>
+<h2>Certificaten</h2>
+<ul>{% for ce in certs %}<li>{{ ce.name }}{% if ce.year %} ({{ ce.year }}){% endif %}</li>{% else %}<li class="muted">Geen certificaten opgegeven</li>{% endfor %}</ul>
+<h2>Werkzaam bij</h2>
+{% for c in clinics %}<div class="card"><a href="{{ url_for('clinic_profile', slug=c.slug) }}">{{ c.name }}</a> <span class="muted">{{ c.city }}</span>
+  <a class="btn book-cta" href="{{ track('book', clinic=c.id, doctor=d.id) }}">Boek een afspraak</a></div>{% endfor %}
+<p class="muted">{{ book_clicks }} keer op "boek" geklikt</p>
+<h2>Reviews</h2>
+{% for r in reviews %}<div class="card"><strong>{{ r.rating }}/5</strong> bij {{ r.clinic_name }}<p>{{ r.body }}</p></div>{% else %}<p class="muted">Nog geen reviews.</p>{% endfor %}
+{% endblock %}

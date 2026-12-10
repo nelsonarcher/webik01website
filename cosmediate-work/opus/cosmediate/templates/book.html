@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Boeken{% endblock %}
+{% block content %}
+<h1>Boek bij {{ slot.clinic_name }}</h1>
+<p>{{ slot.start_at[:16] }} ({{ slot.duration_min }} min){% if slot.doctor_name %} bij {{ slot.doctor_name }}{% endif %}</p>
+{% if slot.booked %}<p class="flash error">Dit tijdslot is al geboekt.</p>{% else %}
+<form class="card" method="post">{{ csrf_field() }}
+  <label>Naam <input name="name" required></label>
+  <label>E-mail <input type="email" name="email" required value="{{ g.user.email if g.user else '' }}"></label>
+  <label>Telefoon <input name="phone"></label>
+  <label>Behandeling <select name="treatment_id"><option value="">-</option>{% for t in treatments %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+  <button>Bevestig boeking</button>
+</form>{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Artsen{% endblock %}
+{% block content %}
+<h1>Artsen</h1>
+<form class="card" method="get"><input name="q" value="{{ q }}" placeholder="Naam of expertise"> <button>Zoeken</button></form>
+{% for r in results %}<div class="card"><a href="{{ url_for('doctor_profile', slug=r.doctor.slug) }}"><strong>{{ r.doctor.name }}</strong></a>
+ <span class="muted">{{ r.doctor.expertise }} &middot; {{ r.avg_rating|stars }} ({{ r.review_count }} reviews) &middot; score {{ r.score }}</span></div>
+{% else %}<p class="muted">Geen artsen gevonden.</p>{% endfor %}
+{% endblock %}

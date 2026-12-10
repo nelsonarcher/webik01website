@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Mijn afspraak{% endblock %}
+{% block content %}
+<h1>Afspraak bij {{ a.clinic_name }}</h1>
+<div class="card">Datum: <strong>{{ (a.appointment_at or '')[:16] }}</strong> &middot; status: <strong>{{ a.status }}</strong></div>
+{% if a.status != 'cancelled' %}
+<form method="post">{{ csrf_field() }}<button class="danger">Afspraak annuleren</button></form>
+<p class="muted">Annuleren kan tot 24 uur voor de afspraak.</p>{% endif %}
+<p><a href="{{ url_for('clinic_profile', slug=a.clinic_slug) }}">Terug naar de kliniek</a></p>
+{% endblock %}

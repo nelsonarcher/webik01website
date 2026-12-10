@@ -1,0 +1,6 @@
+{"elements":[
+ {"type":"node","id":1,"tags":{"name":"Cosmetische Kliniek Voorbeeld","website":"www.kliniekvoorbeeld.example/nl","addr:city":"Rotterdam","addr:street":"Coolsingel","addr:housenumber":"1","addr:postcode":"3011 AD","phone":"+31 10 1234567"}},
+ {"type":"way","id":2,"tags":{"name":"Cosmetische Kliniek Voorbeeld Den Haag","contact:website":"https://kliniekvoorbeeld.example/den-haag"}},
+ {"type":"node","id":3,"tags":{"name":"Huidkliniek Zonder Site","addr:postcode":"1234 AB"}},
+ {"type":"node","id":4,"tags":{"amenity":"clinic"}}
+]}

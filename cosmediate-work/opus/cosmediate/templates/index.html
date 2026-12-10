@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Vind een kliniek{% endblock %}
+{% block content %}
+<h1>Vind een cosmetische kliniek</h1>
+<form class="card" method="get">
+  <input name="q" placeholder="Zoek op kliniek of behandeling" value="{{ q }}">
+  <select name="service"><option value="">Alle behandelingen</option>
+  {% for n in tree %}<option value="{{ n.cat.id }}" {% if service_id==n.cat.id %}selected{% endif %}>{{ n.cat.name }}</option>
+    {% for s in n.subs %}<option value="{{ s.id }}" {% if service_id==s.id %}selected{% endif %}>&nbsp;&nbsp;- {{ s.name }}</option>{% endfor %}
+  {% endfor %}</select>
+  <select name="city"><option value="">Alle steden</option>{% for ct in cities %}<option {% if ct==city %}selected{% endif %}>{{ ct }}</option>{% endfor %}</select>
+  <button>Zoeken</button>
+</form>
+{% for r in results %}
+<div class="card clinic-result">
+  <h2 style="margin:.2rem 0"><a href="{{ url_for('clinic_profile', slug=r.clinic.slug) }}">{{ r.clinic.name }}</a>
+  {% if is_featured(r.clinic) %}<span class="badge">Uitgelicht</span>{% endif %}</h2>
+  {% if r.free_slots %}<span class="badge tier">Direct online boeken</span>{% endif %}
+  <div class="muted">{{ r.clinic.city }} &middot; {{ r.avg_rating|stars }} ({{ r.review_count }} reviews) &middot; {{ r.n_treatments }} behandelingen{% if show_prices and r.min_price is not none %} vanaf {{ r.min_price|euro }}{% endif %} &middot; score {{ r.score }}</div>
+  <p>{{ r.clinic.description[:200] }}</p>
+  <a class="btn" href="{{ track('request', clinic=r.clinic.id) }}">Afspraak aanvragen</a>
+</div>
+{% else %}<p>Geen klinieken gevonden.</p>{% endfor %}
+{% endblock %}

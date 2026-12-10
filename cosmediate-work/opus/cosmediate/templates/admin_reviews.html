@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Moderatie{% endblock %}
+{% block content %}<h1>Review moderatie</h1>{% include "admin_nav.html" %}
+<p>{% for s in ['pending','approved','rejected'] %}<a href="?status={{ s }}">{% if s==status %}<strong>{{ s }}</strong>{% else %}{{ s }}{% endif %}</a> {% endfor %}</p>
+{% for r in rows %}<div class="card review-row">
+  <strong>{{ r.clinic_name }}</strong>{% if r.doctor_name %} / {{ r.doctor_name }}{% endif %} &middot; {{ r.rating }}/5 &middot; {{ r.email }} &middot; {{ r.created_at }} {% if r.verified %}<span class="badge tier">verified</span>{% endif %}{% if r.report_count %} &middot; {{ r.report_count }}x gemeld{% endif %}<br>
+  {% for fl in r.flags.split(',') if fl %}<span class="flag">{{ fl }}</span>{% endfor %}
+  <p>{{ r.body }}</p>{% if r.reject_reason %}<p class="muted">Reden: {{ r.reject_reason }}</p>{% endif %}
+  {% if status == 'pending' %}
+  <form class="inline" method="post" action="{{ url_for('admin_moderate', rid=r.id) }}">{{ csrf_field() }}<button name="action" value="approve">Goedkeuren</button></form>
+  <form class="inline" method="post" action="{{ url_for('admin_moderate', rid=r.id) }}">{{ csrf_field() }}<input name="reason" placeholder="reden"><button class="danger" name="action" value="reject">Afwijzen</button></form>
+  {% endif %}</div>
+{% else %}<p class="muted">Niets in deze wachtrij.</p>{% endfor %}
+{% endblock %}
