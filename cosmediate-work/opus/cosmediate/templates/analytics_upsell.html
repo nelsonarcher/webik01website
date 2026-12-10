@@ -1,7 +1,0 @@
-{% extends "base.html" %}{% block title %}Analytics{% endblock %}
-{% block content %}
-<h1>Analytics voor {{ c.name }}</h1>
-<div class="card upsell">Zie hoeveel bezoekers je profiel bekijken, waar ze vandaan komen en welke behandelingen populair zijn.
-Inbegrepen bij type 2/3, of als add-on voor {{ price|euro }}.
-<form method="post" action="{{ url_for('buy_product', clinic_id=c.id, product='analytics') }}">{{ csrf_field() }}<button>Activeer analytics</button></form></div>
-{% endblock %}

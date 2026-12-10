@@ -1,9 +1,0 @@
-{% extends "base.html" %}{% block title %}Testbetaling{% endblock %}
-{% block content %}
-<h1>Testbetaling (fake provider)</h1>
-<div class="card">{{ pay.description }}: <strong>{{ pay.amount_cents|euro }}</strong> &middot; status: {{ pay.status }}</div>
-{% if pay.status == 'open' %}
-<form method="post">{{ csrf_field() }}<button name="outcome" value="paid">Betaal</button> <button class="danger" name="outcome" value="failed">Mislukt</button> <button class="secondary" name="outcome" value="canceled">Annuleer</button></form>
-{% endif %}
-<p class="muted">Er wordt niet echt betaald. In productie gaat dit via Mollie.</p>
-{% endblock %}
