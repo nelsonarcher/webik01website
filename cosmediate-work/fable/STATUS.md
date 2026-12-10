@@ -234,11 +234,13 @@ files changed or added after it are uncommitted.
   Before any public deployment: the app falls back to admin password `admin` and a known session
   secret when environment variables are missing, and its IP-based review and login limits misfire
   behind a reverse proxy.
-- **Remaining:** `app.py` was only partly read. The prototype was being changed during the review: a
-  re-check at 21:18 UTC found the label, comparison badge, account deletion, tracking default, tier
-  display and privacy page already changed; the review has a table with that state. Still open at
-  21:18: reviews that count, click term, prices and billable rule, consent checkbox, cap on sponsored
-  slots, default credentials.
+- **Remaining:** `app.py` was read for setup, public pages, request and review handling and account
+  deletion; the clinic dashboard and admin routes were only grepped. The other agent picked up the
+  review while it was being written and fixed rows 1, 2, 8, 9, 11, 12 and 19 (its STATUS has a
+  "Fixes from the cross-review" section); the review has a re-check table with that state. Still open
+  at the re-check: which reviews count and the minimum of 5, the click term, prices and the billable
+  rule, "Botox" naming and reminders, the consent checkbox, a cap on sponsored slots, proxy handling,
+  and default credentials when `COSMEDIATE_ENV` is not set to production.
 
 ### 10. Legal question list (no ticket of its own)
 

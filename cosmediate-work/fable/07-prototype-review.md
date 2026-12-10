@@ -16,23 +16,31 @@ The prototype is a working, tested Phase 1 and 2 demo, and broader than the spec
 disagree, or where a spec requirement has no counterpart yet. They are differences to decide on, not
 defects in the prototype's own terms: it was built from the tickets, not from these specs.
 
-## Re-check at 21:18 UTC: the prototype is moving
+## Re-check at about 21:19 UTC: the prototype is moving
 
-The tables below describe the prototype as first read at about 21:12 UTC. Six minutes later several
-points had already been changed in the prototype. State at 21:18, checked by grep:
+The tables below describe the prototype as first read at about 21:12 UTC. The other agent picked up
+this review while it was being written and changed the prototype; its own STATUS file has a section
+"Fixes from the cross-review" which is the authoritative list. State when I last looked (checked by
+grep and by reading that section, not by running the app):
 
-| Row | Topic | State at 21:18 |
+| Row | Topic | State at the re-check |
 |---|---|---|
-| 1 | Paid placement label | Changed: badge now reads "Uitgelicht · gesponsord", links to a new `/hoe-wij-rangschikken` page, and the listing has a line that sponsored clinics are on top. Still open: no cap on the number of pinned clinics |
-| 2 | Badge inside the comparison | Changed: the badge is gone from the header; a line below the table names sponsored clinics and says payment does not affect the comparison |
-| 3 | Click term in ranking | Not changed, but now disclosed on the ranking page as "Belangstelling". Disclosure helps; the size of the term (it can outweigh reviews) is still the issue |
-| 4 | Which reviews count | Not changed: all approved reviews count |
-| 5, 6 | Prices and billable rule | Not changed |
-| 8 | Deleting an account | Changed: name, e-mail, phone and message on the person's appointments are now blanked |
-| 10 | Privacy texts and consent | Partly changed: a `/privacy` page exists. I still found no consent checkbox on the request and booking forms |
-| 12 | Tracking default | Changed: consent is now required by default (`COSMEDIATE_REQUIRE_CONSENT` defaults to on) |
-| 19 | Tier shown to visitors | Changed: "Type 1/2/3" no longer appears in the public templates |
-| Deployment | Default admin password and session secret | Not changed |
+| 1 | Paid placement label | Changed: badge reads "Uitgelicht · gesponsord", links to a new `/hoe-wij-rangschikken` page, and the listing has a disclosure line. Still open: no cap on the number of pinned clinics |
+| 2 | Badge inside the comparison | Changed: gone from the header; a line below the table names sponsored clinics and says payment does not affect the comparison |
+| 3 | Click term in ranking | Not changed, but now disclosed on the ranking page as "Belangstelling". The size of the term (it can outweigh reviews) is still the issue. Note that the page lists paid placement as factor 1 of the ranking, where the fable draft says the ordinary order is not for sale and sponsored slots sit apart from it; pick one wording |
+| 4, 21 | Which reviews count, minimum of 5 | Not changed (left for a team decision) |
+| 5, 6 | Prices and billable rule | Not changed (team decision) |
+| 7 | "Botox" naming, promotion and reminders | Not changed (legal decision) |
+| 8 | Deleting an account | Changed: name, e-mail, phone and message on the person's appointments are blanked |
+| 9 | Free-text message | Changed: warning under the field (it was present when I re-read the form) |
+| 10 | Privacy texts and consent | Partly: `/privacy` draft page and a data-sharing notice exist; an explicit consent checkbox with stored timestamp and text version, and terms of use, are still to do |
+| 11 | Retention | Changed per the prototype STATUS: purge of review IPs (6 months), clicks and page views (13 months), outbox (6 months), e-mail-only leads (12 months). Not verified by me |
+| 12 | Tracking default | Changed: consent required by default |
+| 14 | Minors | In progress: the configuration has `REQUIRE_AGE_CONFIRMATION` (default on) and `prod.py` lists age-gated endpoints; the prototype STATUS still lists the 18+ check as not done |
+| 15 | E-mail verification | In progress or done: `REQUIRE_EMAIL_VERIFICATION` (default on), verification mails, unverified clinics are unlisted; appointment requests remain possible with an unverified e-mail |
+| 19 | Tier shown to visitors | Changed: removed from public pages |
+| Deployment | Default credentials | Partly: `prod.py` refuses to start with the default secret, the `admin` password, insecure cookies or a non-https base URL, but only when `COSMEDIATE_ENV=production`. The default environment is `development`, so a host where that variable is forgotten still runs with `admin` and the known secret |
+| Deployment | Client IP behind a proxy | Not changed: no trusted-proxy handling found |
 
 Rows not listed were not re-checked. Treat every row below as "true at 21:12, verify before acting".
 
@@ -101,7 +109,8 @@ The prototype's STATUS says it is a dev-server demo, so these are expected; they
 puts it on a public host as is (the migration runbook `04-wp-migration-runbook.md` assumes a
 password-protected staging host for exactly this reason).
 
-- **Default credentials as fallbacks.** `app.py` falls back to admin password `admin` and session
+- **Default credentials as fallbacks** (see the re-check table: now refused when
+  `COSMEDIATE_ENV=production`, still the default otherwise). `app.py` falls back to admin password `admin` and session
   secret `dev-secret-change-me` when the environment variables are missing. With a known secret,
   anyone can forge an admin session cookie. Make the app refuse to start outside debug mode when
   either is unset.

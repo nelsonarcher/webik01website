@@ -933,6 +933,9 @@ def create_app(config=None):
                         (d["id"], f.get("name").strip(), f.get("year", type=int)))
             elif action == "del_cert":
                 execute("DELETE FROM certificates WHERE id=? AND doctor_id=?", (f.get("cert_id", type=int), d["id"]))
+            elif action == "request_link" and app.config["REQUIRE_EMAIL_VERIFICATION"] \
+                    and not d["email_verified_at"]:
+                flash("Bevestig eerst je e-mailadres voordat je een kliniek om koppeling vraagt.", "error")
             elif action == "request_link":
                 cid = f.get("clinic_id", type=int)
                 if cid and query("SELECT 1 FROM clinics WHERE id=?", (cid,), one=True) and not query(

@@ -225,3 +225,45 @@ def test_age_confirmation(app, client, db):
     assert db.execute("SELECT COUNT(*) FROM reviews WHERE email='j@example.com'").fetchone()[0] == 0
     client.post("/clinic/demo-kliniek-amstel/request", data={"name": "J", "email": "j@example.com", "age_18": "1"})
     assert db.execute("SELECT COUNT(*) FROM appointments").fetchone()[0] == 1
+
+
+def test_unverified_doctor_cannot_request_clinic_link(app, client, db):
+    app.config["REQUIRE_EMAIL_VERIFICATION"] = True
+    client.post("/doctor-register", data={"name": "Dr. U", "email": "dru@example.com", "password": "geheim123"})
+    assert "nog niet bevestigd" in client.get("/doctor-dashboard").get_data(as_text=True)
+    client.post("/doctor-dashboard", data={"action": "request_link", "clinic_id": "1"})
+    assert db.execute("SELECT COUNT(*) FROM doctor_link_requests").fetchone()[0] == 0
+    client.get(verify_link(db, "dru@example.com"))
+    client.post("/doctor-dashboard", data={"action": "request_link", "clinic_id": "1"})
+    assert db.execute("SELECT COUNT(*) FROM doctor_link_requests").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("name,data", [
+    ("a.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 32),
+    ("a.jpeg", b"\xff\xd8\xff\xe1" + b"\x00" * 32),
+    ("a.gif", b"GIF89a" + b"\x00" * 32),
+    ("a.webp", b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 32),
+])
+def test_upload_accepts_valid_types(client, db, name, data):
+    login1(client)
+    client.post("/manage/1/treatments", data={"name": "Ok " + name, "image_file": (io.BytesIO(data), name)},
+                content_type="multipart/form-data")
+    url = db.execute("SELECT image_url FROM treatments WHERE name=?", ("Ok " + name,)).fetchone()[0]
+    assert url.startswith("/uploads/t1-") and url.rsplit(".", 1)[1] in ("jpg", "gif", "webp")
+    assert client.get(url).status_code == 200
+
+
+def test_webp_without_webp_marker_rejected(client, db):
+    login1(client)
+    r = client.post("/manage/1/treatments", data={"name": "W", "image_file": (io.BytesIO(b"RIFF\x00\x00\x00\x00WAVE"),
+                                                                                "a.webp")},
+                    content_type="multipart/form-data", follow_redirects=True)
+    assert "geen geldige afbeelding" in r.get_data(as_text=True)
+
+
+def test_request_body_too_large(app, client):
+    app.config["MAX_CONTENT_LENGTH"] = 1024
+    login1(client)
+    r = client.post("/manage/1/treatments", data={"name": "Big", "image_file": (io.BytesIO(b"x" * 4096), "a.png")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 413

@@ -2,6 +2,8 @@
 {% block content %}
 <h1>{{ d.name }}</h1>
 <p><a href="{{ url_for('doctor_profile', slug=d.slug) }}">Bekijk publiek profiel</a> &middot; "Boek"-clicks: <strong>{{ book_clicks }}</strong></p>
+{% if not d.email_verified_at %}<div class="flash error">E-mailadres nog niet bevestigd.
+<form class="inline" method="post" action="{{ url_for('resend_verification') }}">{{ csrf_field() }}<button class="secondary">Opnieuw sturen</button></form></div>{% endif %}
 <h2>Profiel</h2>
 <form class="card" method="post">{{ csrf_field() }}<input type="hidden" name="action" value="profile">
   <label>Naam <input name="name" value="{{ d.name }}"></label>
