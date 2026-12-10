@@ -11,7 +11,7 @@ mail is written to an `outbox` table that you can view in the admin.
 cd cosmediate-work/opus
 ./run.sh            # creates .venv + installs Flask on first run, creates/seeds cosmediate.db,
                     # serves http://127.0.0.1:5000  (PORT=5077 ./run.sh for another port)
-./test.sh           # runs the pytest suite (78 tests, ~11 s)
+./test.sh           # runs the pytest suite (104 tests, ~17 s)
 .venv/bin/flask --app cosmediate run-jobs   # process due jobs (cron entry point for review invites)
 ```
 
@@ -34,6 +34,9 @@ To reset the demo data, delete `cosmediate.db` and start again.
 - `cosmediate/app.py` - Flask app factory and all routes (public, clinic, doctor, admin).
 - `cosmediate/logic.py` - domain logic: tiers/billing, ranking, abuse heuristics, moderation,
   job queue + review invites, click tracking/report, booking.
+- `cosmediate/ph2.py` - Phase 2 routes: compare, clinic analytics, payment flows, repeat-treatment subscriptions.
+- `cosmediate/payments.py` - payment provider abstraction (FakeProvider, MollieProvider skeleton), fulfilment,
+  commissions, subscription renewals.
 - `cosmediate/schema.sql` - SQLite schema; `cosmediate/db.py` - connection helpers + small column migrations.
 - `cosmediate/seed.py` - fictional demo data.
 - `cosmediate/templates/*.html` - minimal Jinja UI (Dutch copy).
@@ -152,6 +155,55 @@ not the account exists).
   cancels pending jobs. A reminder job is queued for 24 h before the appointment (outbox mail).
 - Tests: `tests/test_booking.py`, `tests/test_e2e.py`.
 - Remaining: richer availability rules (opening hours, exceptions), calendar sync, treatment-specific durations, SMS reminders.
+
+## Phase 2 tickets (added after Phase 1, same session)
+
+### 10. 1205154509100538 - Compare Clinics PH2 (DONE)
+- `/compare?c=<id>&c=<id>`: side-by-side table with services, sub-services/treatment count, price range,
+  rating, review count, doctors, certificates, featured badge, tier, and a "Boek bij ..." CTA per clinic that goes
+  through `/go/book` (tracked, redirects to the clinic's request form). There are "vergelijk" checkboxes on the listing
+  and a "Vergelijken" nav item with two dropdowns. Validation: exactly 2 different clinics, otherwise 404 for unknown ids.
+- Tests: `tests/test_ph2_compare.py`.
+- Remaining: comparing more than 2 clinics, comparing per treatment.
+
+### 11. 1205154256420907 - Upsell: Analytics PH2 (DONE)
+- Clinic profile views are logged in `page_views` (cookie id, utm source, referrer; the clinic's own views are excluded).
+- `/manage/<id>/analytics` (7/30/90 days): views, unique visitors, CTA clicks per type, conversions (requests +
+  bookings) and conversion rate, online bookings, popular treatments, sources, views per day, ranking position, CSV export.
+- Gate: tier 2/3 or `clinics.analytics_addon` (site admin always allowed). Tier 1 without the add-on gets an
+  upsell page (HTTP 402) with a "Activeer analytics" purchase button (ties into the payments ticket).
+- Tests: `tests/test_ph2_analytics.py`.
+- Remaining: charts, benchmarks against similar clinics, bot filtering of views.
+
+### 12. 1205154325034096 - Payment Integration Mollie PH2 (DONE as prototype; no real money)
+- `payments.PaymentProvider` interface (`create_payment`, `get_status`). `FakeProvider` (default,
+  `PAYMENT_PROVIDER=fake`) has a local checkout page `/payments/fake-checkout/<ref>` with Pay / Fail / Cancel.
+  `MollieProvider` builds Mollie v2 requests (amount/description/redirectUrl/webhookUrl/metadata, Bearer key) and maps
+  Mollie statuses, but makes no network calls: an HTTP `transport` must be injected (tests use a stub). No keys in the repo.
+- Webhook `POST /payments/webhook` with `id=<ref>` (Mollie style, CSRF-exempt): it fetches the status from the provider,
+  is idempotent, never downgrades a paid payment, and gives 404 for unknown and 400 for malformed ids.
+- Products (clinic dashboard -> "Upgrades & analytics"): subscription EUR 49/month (activates `clinic_subscriptions`,
+  sets billing to subscription, tier 1 -> 2), featured placement EUR 99 for 30 days (sets/extends `featured_until`),
+  analytics add-on EUR 19.
+- Subscriptions: when a period ends, the periodic run opens one renewal payment and mails the link; unpaid for 14 days
+  -> canceled. Clinics can cancel.
+- Booking commission: EUR 15 `commissions` record per slot booking (voided if the booking is canceled). `/admin/payments`
+  bundles pending commissions per clinic into one payment ("Factureer"); paid -> commissions paid, failed/expired ->
+  back to pending. The page also lists all payments and subscriptions.
+- Tests: `tests/test_ph2_payments.py` (fake flow, webhook incl. CSRF on, idempotency, failures, access control,
+  commissions, renewals, Mollie payload and status mapping, Mollie end-to-end with a stub transport).
+- Remaining: a real HTTP transport + Mollie API key via env, Mollie customers/mandates for automatic recurring charges,
+  refunds, invoices/VAT, verifying webhook source.
+
+### 13. 1205162330668016 - User subscription for repeat treatments (DONE, basic)
+- `user_subscriptions` table (user, clinic, treatment, interval in weeks, status active/paused/canceled, next_due_at).
+- Logged-in customers start one from the clinic page ("Herhaalbehandeling"; validated: the treatment belongs to that
+  clinic, interval 1-104 weeks). `/account/repeat` lets them pause, resume, or stop. The periodic run (`run-jobs` /
+  admin button) mails a reminder when a treatment is due, with a link to the clinic's free slots, and rolls `next_due_at`
+  forward by the interval.
+- Tests: `tests/test_ph2_repeat.py`.
+- Remaining: prepaid plans/discounts (schema already allows payment kind `user_subscription`), auto-booking a slot,
+  a clinic-side list of individual subscribers (the analytics dashboard shows counts per treatment).
 
 ## Known limitations
 - Flask dev server only; there is no production WSGI/deploy config.

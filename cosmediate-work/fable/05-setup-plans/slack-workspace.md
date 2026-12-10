@@ -18,6 +18,8 @@ marketplace); fix the description when closing the ticket.
 
 ## 2. Step list
 
+Setting names are written from memory of Slack's admin pages; some permission settings differ per plan.
+
 Subtask "Slack account using cosmediate domain":
 1. Create the workspace from a role address on the domain (e.g. it@cosmediate.nl) so ownership is not tied to a person.
    Name: `Cosmediate`, URL: `cosmediate.slack.com`.

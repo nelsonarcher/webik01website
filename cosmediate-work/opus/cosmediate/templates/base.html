@@ -26,6 +26,7 @@ form.inline{display:inline}
   <a class="brand" href="{{ url_for('index') }}">Cosmediate</a>
   <a href="{{ url_for('index') }}">Klinieken</a>
   <a href="{{ url_for('doctors_list') }}">Artsen</a>
+  <a href="{{ url_for('compare') }}">Vergelijken</a>
   {% if g.user %}<a href="{{ url_for('account') }}">{{ g.user.email }}</a>{% else %}<a href="{{ url_for('login') }}">Inloggen</a> <a href="{{ url_for('register') }}">Registreren</a>{% endif %}
   {% if g.clinic_account %}<a href="{{ url_for('clinic_dashboard') }}">Mijn kliniek</a>{% else %}<a href="{{ url_for('clinic_register') }}">Voor klinieken</a>{% endif %}
   {% if g.doctor_account %}<a href="{{ url_for('doctor_dashboard') }}">Mijn artsprofiel</a>{% else %}<a href="{{ url_for('doctor_register') }}">Voor artsen</a>{% endif %}

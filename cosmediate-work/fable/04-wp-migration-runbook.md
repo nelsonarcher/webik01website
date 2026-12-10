@@ -103,10 +103,11 @@ Create `staging.cosmediate.nl` A record pointing at the on-prem IP now.
 3. Backup, on the old host:
 
 ```bash
-STAMP=$(date -u +%Y%m%dT%H%MZ)
-wp db export --single-transaction --default-character-set=utf8mb4 db-$STAMP.sql
-tar --exclude='wp-content/cache' -czf files-$STAMP.tar.gz .        # whole WP root incl. wp-config.php, .htaccess
-sha256sum db-$STAMP.sql files-$STAMP.tar.gz > SHA256SUMS-$STAMP
+STAMP=$(date -u +%Y%m%dT%H%MZ); echo $STAMP                       # note the value; it is needed on the new server
+mkdir -p ~/migration-backup                                        # outside the web root, never inside it
+wp db export --single-transaction --default-character-set=utf8mb4 ~/migration-backup/db-$STAMP.sql
+tar --exclude='wp-content/cache' -czf ~/migration-backup/files-$STAMP.tar.gz .   # run from the WP root; includes wp-config.php, .htaccess
+cd ~/migration-backup && sha256sum db-$STAMP.sql files-$STAMP.tar.gz > SHA256SUMS-$STAMP
 ```
 
 No SSH on the old host: use the hosting panel's full backup plus phpMyAdmin export (format SQL,
@@ -119,15 +120,18 @@ gpg --symmetric --cipher-algo AES256 db-$STAMP.sql
 gpg --symmetric --cipher-algo AES256 files-$STAMP.tar.gz
 ```
 
-The passphrase goes in the team password manager, not in chat or e-mail.
-5. **Restore test**: the backup counts only after step 4 of the migration below has succeeded from it.
+The passphrase goes in the team password manager, not in chat or e-mail. Copy the two `.gpg` files to
+the second location now. After the migration is signed off, delete `~/migration-backup` on the old host
+(the dump contains password hashes and any form entries).
+5. **Restore test**: the backup counts only once the import in section 4 below has succeeded from it.
 
 ## 4. Saturday 03:00: migrate (subtasks "Data migration", "User 1:1 mig")
 
 ```bash
 # from the on-prem server, pull over SSH (never plain FTP)
-rsync -avz -e ssh <olduser>@<oldhost>:<path>/files-$STAMP.tar.gz <olduser>@<oldhost>:<path>/db-$STAMP.sql \
-      <olduser>@<oldhost>:<path>/SHA256SUMS-$STAMP /root/migration/
+STAMP=<value noted in section 3>
+mkdir -p /root/migration && chmod 700 /root/migration
+rsync -avz -e ssh "<olduser>@<oldhost>:migration-backup/*-$STAMP*" /root/migration/
 cd /root/migration && sha256sum -c SHA256SUMS-$STAMP            # must print OK twice
 
 tar -xzf files-$STAMP.tar.gz -C /var/www/cosmediate

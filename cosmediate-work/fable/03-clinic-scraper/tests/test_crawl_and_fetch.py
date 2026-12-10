@@ -209,3 +209,24 @@ def test_load_seeds_csv_roundtrip(tmp_path):
     assert len(seeds) == 1
     assert seeds[0].website == "https://kliniek-a.example/" and seeds[0].postcode == "3511AB"
     assert seeds[0].street == "Straat 1" and seeds[0].source == "osm:node/1"
+
+
+def test_evaluate_against_truth():
+    from cosmediate_scraper.__main__ import evaluate
+
+    rows = [
+        {"website": "https://www.a.example/", "status": "ok", "booking_system": "salonized", "booking_evidence": "e"},
+        {"website": "https://b.example/", "status": "ok", "booking_system": "none_detected", "booking_evidence": ""},
+        {"website": "https://c.example/", "status": "robots_blocked", "booking_system": ""},
+        {"website": "https://d.example/", "status": "ok", "booking_system": "treatwell"},
+    ]
+    truth = [
+        {"website": "a.example", "booking_system": "salonized"},
+        {"website": "https://b.example/afspraak", "booking_system": "clinicminds"},
+        {"website": "c.example", "booking_system": "pabau"},
+    ]
+    result = evaluate(rows, truth)
+    assert result["compared"] == 2 and result["correct"] == 1 and result["accuracy"] == 0.5
+    assert result["per_system"]["clinicminds"]["fn"] == 1
+    assert result["per_system"]["none_detected"]["fp"] == 1
+    assert result["mismatches"][0]["website"] == "https://b.example/"

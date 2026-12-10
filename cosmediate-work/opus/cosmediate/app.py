@@ -90,9 +90,11 @@ def create_app(config=None):
             session["csrf"] = secrets.token_urlsafe(24)
         return session["csrf"]
 
+    CSRF_EXEMPT = {"payments_webhook"}  # server-to-server callbacks from the PSP
+
     @app.before_request
     def check_csrf():
-        if request.method == "POST" and app.config["CSRF_ENABLED"]:
+        if request.method == "POST" and app.config["CSRF_ENABLED"] and request.endpoint not in CSRF_EXEMPT:
             sent = request.form.get("csrf_token", "")
             if not session.get("csrf") or not secrets.compare_digest(sent, session["csrf"]):
                 abort(400, "CSRF token ontbreekt of is ongeldig")
@@ -245,6 +247,10 @@ def create_app(config=None):
                       "WHERE s.clinic_id=? AND s.booked=0 AND s.start_at>=? ORDER BY s.start_at LIMIT 20",
                       (c["id"], ts(utcnow())))
         stats = logic.clinic_stats(c["id"])
+        if not (g.clinic_account and g.clinic_account["id"] == c["id"]):  # don't count own views
+            execute("INSERT INTO page_views (clinic_id, cookie_id, utm_source, referrer, created_at) "
+                    "VALUES (?,?,?,?,?)", (c["id"], g.cookie_id, g.attribution.get("utm_source", ""),
+                                           g.attribution.get("referrer", ""), ts(utcnow())))
         captured = bool(g.user) or session.get("captured_email")
         show_prices = captured or g.clinic_account or g.is_admin or not app.config["CAPTURE_GATES_PRICES"]
         return render_template("clinic.html", c=c, grouped=grouped, treatments=treatments, doctors=doctors,
@@ -1084,6 +1090,9 @@ def create_app(config=None):
         def csrf_field():
             return Markup(f'<input type="hidden" name="csrf_token" value="{csrf_token()}">')
         return {"track": track, "csrf_field": csrf_field, "is_featured": logic.is_featured}
+
+    from .ph2 import register_ph2
+    register_ph2(app)
 
     @app.cli.command("run-jobs")
     def run_jobs_cmd():

@@ -304,6 +304,9 @@ def _job_appointment_reminder(payload, base_url):
 JOB_HANDLERS = {"review_invite": _job_review_invite, "appointment_reminder": _job_appointment_reminder}
 
 
+PERIODIC_HOOKS = []  # extra callables(base_url) run after the job queue (e.g. repeat reminders)
+
+
 def run_due_jobs(base_url="http://localhost:5000"):
     now = ts(utcnow())
     done = 0
@@ -318,6 +321,8 @@ def run_due_jobs(base_url="http://localhost:5000"):
         except Exception as exc:  # noqa: BLE001 - record failure, keep going
             execute("UPDATE jobs SET status='failed', error=?, processed_at=? WHERE id=?",
                     (str(exc), now, job["id"]))
+    for hook in PERIODIC_HOOKS:
+        done += hook(base_url)
     return done
 
 
@@ -406,6 +411,8 @@ def cancel_appointment(appt, by_customer=False):
     if appt["slot_id"]:
         execute("UPDATE slots SET booked=0 WHERE id=?", (appt["slot_id"],))
     cancel_review_invite(appt["id"])
+    from .payments import void_commission
+    void_commission(appt["id"])
     return "cancelled"
 
 
@@ -429,6 +436,8 @@ def book_slot(slot_id, name, email, phone="", treatment_id=None, user_id=None, c
     db.commit()
     appt_id = cur.lastrowid
     schedule_review_invite(appt_id)
+    from .payments import record_commission
+    record_commission(appt_id)
     clinic = query("SELECT * FROM clinics WHERE id=?", (slot["clinic_id"],), one=True)
     send_mail(email.lower(), f"Bevestiging afspraak bij {clinic['name']}",
               f"Je afspraak is op {slot['start_at'][:16]}. Annuleren (tot 24 uur vooraf): "

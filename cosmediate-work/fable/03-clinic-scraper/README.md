@@ -3,7 +3,7 @@
 Asana: 1205173239196824 "Clinic Scraper" - "Scrape all clinics in The Netherlands - we need to know
 which booking platform / system they currently use."
 
-Status: code and tests are complete and pass (46 tests). **No live run has been done**: the build
+Status: code and tests are complete and pass (49 tests). **No live run has been done**: the build
 environment blocks outbound access to clinic sites and to the OpenStreetMap API, so the vendor
 signatures are untested against real pages. The first job for the team is the 20-site sample run below.
 
@@ -20,7 +20,7 @@ signatures are untested against real pages. The first job for the team is the 20
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                                   # 46 tests, all offline
+python -m pytest -q                                   # 49 tests, all offline
 
 # 1. seed list from OpenStreetMap (one request to overpass-api.de)
 python -m cosmediate_scraper discover --out data/seeds_osm.csv
@@ -33,6 +33,9 @@ python -m cosmediate_scraper run --seeds data/seeds_sample.csv --out data/clinic
 
 # 3. market share
 python -m cosmediate_scraper report data/clinics_sample.csv
+
+# 4. check the sample against sites whose system you know (truth.csv: website,booking_system)
+python -m cosmediate_scraper evaluate data/clinics_sample.csv data/truth.csv
 
 # fingerprint one saved page, offline
 python -m cosmediate_scraper detect tests/fixtures/multi_system.html --url https://example.nl/
@@ -51,7 +54,7 @@ starter list only; the names and URLs were not opened or verified.
 | `cosmediate_scraper/sources.py` | Overpass query, seeds CSV loader, de-duplication by website host |
 | `cosmediate_scraper/sources_kvk.py` | KVK Zoeken + Basisprofiel client: name-keyword search, SBI filter, website, staff count, non-mailing flag |
 | `cosmediate_scraper/crawl.py` | Per-site crawl producing one output row |
-| `cosmediate_scraper/__main__.py` | CLI: `discover`, `run`, `detect`, `report` |
+| `cosmediate_scraper/__main__.py` | CLI: `discover`, `discover-kvk`, `run`, `detect`, `report`, `evaluate` |
 | `tests/` | Fingerprint tests on HTML fixtures, crawl tests with a fake fetcher, robots and rate-limit tests |
 
 ## How detection is scored
@@ -77,8 +80,13 @@ Appointments and WooCommerce Bookings.
 
 ## Known limits
 
-- **Signatures are unverified.** Host names such as `static-widget.salonized.com`, `connect.pabau.com`
-  and `*.clinicminds.com` come from vendor knowledge. Check a handful of known customers per vendor
+- Medicore's patient portal runs under another product name (Wellbee) on a host we do not know; clinics on
+  Medicore will show as `none_detected` until a signature is added.
+
+- **Most signatures are unverified.** Confirmed from vendor documentation: Salonized's
+  `static-widget.salonized.com/loader.js` and `#sz-booking-toggle` anchor. Treatwell documents an iframe
+  widget on a treatwell.co.uk address (the exact host was not seen; any `treatwell.*` host matches). Not confirmed: `connect.pabau.com`, `*.clinicminds.com` and the
+  `salonized-booking` class, which come from memory of vendor embeds. Check a handful of known customers per vendor
   and correct the patterns. The domains for Planobook, SalonNet, Salonhub, MijnSalon, Medicore, Skinadmin, Clinic-Pro, The Clinic Organizers and Wio Clinic are guesses.
 - **The fixtures are synthetic**, written to mirror documented embed patterns. Replace or extend with
   saved real pages after the first live run (see `tests/fixtures/README.md`).
@@ -133,13 +141,22 @@ Appointments and WooCommerce Bookings.
 3. **Google Places API** text search per city ("cosmetische kliniek", "botox", "fillers"). Paid, and
    the terms limit what may be stored; keep place IDs and the website URL.
 4. Manual additions from the sales team in the seeds CSV.
+5. Technology-lookup services such as BuiltWith track which sites embed the Treatwell widget and similar
+   scripts. A paid export could cross-check our own detection, or replace the crawl for the big vendors.
 
 Merge all sources through `sources.dedupe()` (one row per website host).
+
+## How many clinics to expect
+
+About 285 private clinic organisations provided cosmetic care in 2024 (IGJ figure quoted by RSM) and
+injectables are offered at roughly 1,179 locations, many of them chain branches. Expect 250-400 distinct websites after de-duplication. A list much smaller than that means a
+source is missing; chains share one website, so count locations separately from websites.
+Source: https://www.rsm.global/netherlands/nl/injectable-klinieken-fusie-overname-investering
 
 ## Sample-run checklist (do this first)
 
 1. Publish `/bot` page; set a real contact in `USER_AGENT`.
 2. `run` on 20 sites whose booking system you already know.
-3. Compare against the truth; fix signatures; save 3-5 real pages per vendor as fixtures.
+3. Compare against the truth with the `evaluate` command; fix signatures; save 3-5 real pages per vendor as fixtures.
 4. Hand-check all `none_detected` rows.
 5. Only then run the full list (about 200-400 clinic sites takes under 2 hours at default settings).

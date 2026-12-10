@@ -29,6 +29,9 @@ Zendesk <-- platform backend (webhook/API: create ticket on failed booking, sync
 
 ## 3. Step list
 
+Menu paths below are written from memory of the Zendesk Admin Center and may have moved; search the
+admin help for the setting name if a path does not match.
+
 1. Create the account as `cosmediate.zendesk.com` with an owner address on the cosmediate.nl domain
    (role mailbox such as it@cosmediate.nl, not a personal mailbox). Choose **EU data centre location** at
    signup if offered, and ask sales about the Data Locality option; record the answer for the AVG register.

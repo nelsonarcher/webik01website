@@ -5,6 +5,7 @@
   run --seeds seeds.csv --out clinics.csv        crawl sites and detect booking systems
   detect page.html [--url https://clinic.nl/]    fingerprint one saved HTML file (offline)
   report clinics.csv                             booking-system market share table
+  evaluate clinics.csv truth.csv                 compare detections with a hand-made truth file (website,booking_system)
 """
 
 from __future__ import annotations
@@ -90,6 +91,42 @@ def cmd_report(args) -> int:
     return 0
 
 
+def evaluate(rows: list[dict], truth: list[dict]) -> dict:
+    """Compare detected systems with a truth list. Sites are matched on website host."""
+    from .sources import normalise_website, site_key
+
+    expected = {site_key(normalise_website(t["website"])): t["booking_system"].strip() for t in truth}
+    per_system: dict[str, dict[str, int]] = collections.defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0})
+    mismatches, compared = [], 0
+    for r in rows:
+        key = site_key(normalise_website(r.get("website", "")))
+        if key not in expected or r.get("status") != "ok":
+            continue
+        compared += 1
+        want, got = expected[key], r["booking_system"]
+        if want == got:
+            per_system[want]["tp"] += 1
+        else:
+            per_system[want]["fn"] += 1
+            per_system[got]["fp"] += 1
+            mismatches.append({"website": r["website"], "expected": want, "detected": got,
+                               "evidence": r.get("booking_evidence", "")})
+    correct = sum(v["tp"] for v in per_system.values())
+    return {"compared": compared, "correct": correct,
+            "accuracy": round(correct / compared, 3) if compared else None,
+            "per_system": dict(per_system), "mismatches": mismatches}
+
+
+def cmd_evaluate(args) -> int:
+    with open(args.csv, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    with open(args.truth, newline="", encoding="utf-8") as fh:
+        truth = list(csv.DictReader(fh))
+    result = evaluate(rows, truth)
+    print(json.dumps(result, indent=2))
+    return 0 if result["compared"] and not result["mismatches"] else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cosmediate_scraper", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -121,6 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("report")
     p.add_argument("csv")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("evaluate")
+    p.add_argument("csv")
+    p.add_argument("truth")
+    p.set_defaults(func=cmd_evaluate)
 
     args = parser.parse_args(argv)
     return args.func(args)

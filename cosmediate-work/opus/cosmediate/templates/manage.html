@@ -9,6 +9,14 @@
 
 <div class="card">Reviews: <strong>{{ stats.review_count }}</strong> ({{ stats.avg_rating|stars }}, {{ stats.pending_reviews }} in moderatie)
  &middot; CTA-clicks (30d): <strong>{{ stats.clicks }}</strong> &middot; rankingscore: <strong>{{ stats.score }}</strong>{% if is_featured(c) %} &middot; <span class="badge">Uitgelicht</span>{% endif %}</div>
+<h2 id="billing">Upgrades &amp; analytics</h2>
+<div class="card"><a class="btn" href="{{ url_for('clinic_analytics_view', clinic_id=c.id) }}">Analytics dashboard</a>
+{% for key, (amount, desc) in products.items() %}
+ <form class="inline" method="post" action="{{ url_for('buy_product', clinic_id=c.id, product=key) }}">{{ csrf_field() }}<button class="secondary">{{ desc }} - {{ amount|euro }}</button></form>
+{% endfor %}
+<p class="muted">Analytics: {{ 'actief' if analytics_allowed(c) else 'niet actief (type 2/3 of add-on)' }}
+{% set sub = clinic_subscription(c.id) %}{% if sub %} &middot; Abonnement: {{ sub.status }}{% if sub.current_period_end %} t/m {{ sub.current_period_end[:10] }}{% endif %}
+{% if sub.status == 'active' %}<form class="inline" method="post" action="{{ url_for('cancel_clinic_subscription', clinic_id=c.id) }}">{{ csrf_field() }}<button class="danger">Opzeggen</button></form>{% endif %}{% endif %}</p></div>
 <h2>Profiel</h2>
 <form class="card" method="post">{{ csrf_field() }}
   <label>Naam <input name="name" value="{{ c.name }}"></label>

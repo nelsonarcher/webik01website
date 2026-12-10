@@ -67,7 +67,8 @@ SIGNATURES: tuple[Signature, ...] = (
     Signature("zenoti", "practice_software", (r"(^|\.)zenoti\.com$",)),
     # --- salon software ---
     Signature("salonized", "salon_software", (r"(^|\.)salonized\.com$",),
-              (r"salonized[-_](booking|widget|loader)", r"class=[\"'][^\"']*salonized"),
+              # loader.js host and the #sz-booking-toggle anchor are documented in Salonized's help centre
+              (r"salonized[-_](booking|widget|loader)", r"class=[\"'][^\"']*salonized", r"#sz-booking-toggle"),
               (r"\bsalonized\b",)),
     Signature("phorest", "salon_software", (r"(^|\.)phorest\.com$",)),
     Signature("onlineafspraken", "salon_software", (r"(^|\.)onlineafspraken\.nl$",),
@@ -83,7 +84,8 @@ SIGNATURES: tuple[Signature, ...] = (
     Signature("square_appointments", "salon_software",
               (r"^book\.squareup\.com$", r"(^|\.)squareup\.com/appointments")),
     # --- marketplaces (usually come with their own agenda software) ---
-    Signature("treatwell", "marketplace", (r"(^|\.)treatwell\.(nl|be|de|co\.uk|com|fr|es|it|ie)$",),
+    Signature("treatwell", "marketplace",
+              (r"(^|\.)treatwell\.(nl|be|de|co\.uk|com|fr|es|it|ie)$", r"(^|\.)wahanda\.com$"),  # Wahanda = former name
               (r"treatwell[-_]?(widget|booking)",), (r"\btreatwell\b",)),
     Signature("fresha", "marketplace", (r"(^|\.)fresha\.com$", r"(^|\.)shedul\.com$"),
               (), (r"\bfresha\b",)),

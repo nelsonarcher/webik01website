@@ -49,6 +49,7 @@ def close_db(_exc=None):
 
 
 MIGRATIONS = [  # (table, column, DDL) for databases created by older versions
+    ("clinics", "analytics_addon", "ALTER TABLE clinics ADD COLUMN analytics_addon INTEGER NOT NULL DEFAULT 0"),
     ("clinics", "featured_until", "ALTER TABLE clinics ADD COLUMN featured_until TEXT"),
     ("doctors", "email", "ALTER TABLE doctors ADD COLUMN email TEXT"),
     ("doctors", "password_hash", "ALTER TABLE doctors ADD COLUMN password_hash TEXT"),

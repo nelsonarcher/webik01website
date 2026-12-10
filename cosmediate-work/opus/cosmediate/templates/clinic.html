@@ -53,6 +53,13 @@
   <button>Aanvraag versturen</button>
 </form>
 
+<h2 id="repeat">Herhaalbehandeling</h2>
+<form class="card" method="post" action="{{ url_for('repeat_subscribe', slug=c.slug) }}">{{ csrf_field() }}
+  Herinner mij voor <select name="treatment_id">{% for t in treatments %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+  elke <input name="interval_weeks" value="16" size="3"> weken <button>Start herhaalabonnement</button>
+  {% if not g.user %}<span class="muted">(account nodig)</span>{% endif %}
+</form>
+
 <h2>Reviews</h2>
 {% for r in reviews %}<div class="card"><strong>{{ r.rating }}/5</strong> {% if r.verified %}<span class="badge tier">Geverifieerd</span>{% endif %}<p>{{ r.body }}</p>{% if r.clinic_reply %}<p style="border-left:3px solid #7a4fa0;padding-left:.6rem"><em>Reactie van {{ c.name }}:</em> {{ r.clinic_reply }}</p>{% endif %}<span class="muted">{{ r.created_at[:10] }}</span>
   <form class="inline" method="post" action="{{ url_for('report_review', rid=r.id) }}">{{ csrf_field() }}<button class="secondary" style="font-size:.75rem;padding:.1rem .4rem">Meld misbruik</button></form></div>

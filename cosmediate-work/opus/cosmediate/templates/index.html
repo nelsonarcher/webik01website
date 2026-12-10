@@ -18,6 +18,8 @@
   <div class="muted">{{ r.clinic.city }} &middot; {{ r.avg_rating|stars }} ({{ r.review_count }} reviews) &middot; {{ r.n_treatments }} behandelingen{% if show_prices and r.min_price is not none %} vanaf {{ r.min_price|euro }}{% endif %} &middot; score {{ r.score }}</div>
   <p>{{ r.clinic.description[:200] }}</p>
   <a class="btn" href="{{ track('request', clinic=r.clinic.id) }}">Afspraak aanvragen</a>
+  <label style="display:inline"><input type="checkbox" form="compare-form" name="c" value="{{ r.clinic.id }}"> vergelijk</label>
 </div>
 {% else %}<p>Geen klinieken gevonden.</p>{% endfor %}
+<form id="compare-form" method="get" action="{{ url_for('compare') }}"><button>Vergelijk 2 geselecteerde klinieken</button></form>
 {% endblock %}

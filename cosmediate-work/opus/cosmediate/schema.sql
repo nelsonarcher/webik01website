@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS clinics (
         CHECK (billing_model IN ('free', 'subscription', 'pay_per_customer')),
     uses_booking INTEGER NOT NULL DEFAULT 0,
     featured INTEGER NOT NULL DEFAULT 0,          -- paid "featured" placement
-    featured_until TEXT,                          -- optional end of paid period (NULL = open-ended)
+    featured_until TEXT,
+    analytics_addon INTEGER NOT NULL DEFAULT 0,   -- paid analytics upsell (PH2)                          -- optional end of paid period (NULL = open-ended)
     email TEXT NOT NULL UNIQUE,                   -- clinic account login
     password_hash TEXT,
     website TEXT NOT NULL DEFAULT '',
@@ -221,4 +222,73 @@ CREATE TABLE IF NOT EXISTS password_resets (
     account_id INTEGER NOT NULL,
     expires_at TEXT NOT NULL,
     used INTEGER NOT NULL DEFAULT 0
+);
+
+-- ===================== Phase 2 =====================
+-- Clinic profile views (analytics)
+CREATE TABLE IF NOT EXISTS page_views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    clinic_id INTEGER NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+    cookie_id TEXT NOT NULL DEFAULT '',
+    utm_source TEXT NOT NULL DEFAULT '',
+    referrer TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_views_clinic ON page_views(clinic_id, created_at);
+
+-- Payments through a provider abstraction (fake or Mollie)
+CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider TEXT NOT NULL,
+    provider_ref TEXT UNIQUE,
+    clinic_id INTEGER REFERENCES clinics(id),
+    user_id INTEGER REFERENCES users(id),
+    kind TEXT NOT NULL CHECK (kind IN ('subscription', 'featured', 'analytics', 'commission', 'user_subscription')),
+    amount_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'paid', 'failed', 'canceled', 'expired')),
+    metadata TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    paid_at TEXT
+);
+
+-- State kept by the fake provider (stands in for the PSP's own database)
+CREATE TABLE IF NOT EXISTS fake_provider_payments (
+    ref TEXT PRIMARY KEY,
+    status TEXT NOT NULL DEFAULT 'open'
+);
+
+CREATE TABLE IF NOT EXISTS clinic_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    clinic_id INTEGER NOT NULL REFERENCES clinics(id),
+    plan TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'canceled')),
+    started_at TEXT,
+    current_period_end TEXT,
+    created_at TEXT NOT NULL
+);
+
+-- Commission per booking made through the platform
+CREATE TABLE IF NOT EXISTS commissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    appointment_id INTEGER NOT NULL UNIQUE REFERENCES appointments(id),
+    clinic_id INTEGER NOT NULL REFERENCES clinics(id),
+    amount_cents INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'invoiced', 'paid', 'void')),
+    payment_id INTEGER REFERENCES payments(id),
+    created_at TEXT NOT NULL
+);
+
+-- Customer subscription for repeat treatments (e.g. botox every 16 weeks)
+CREATE TABLE IF NOT EXISTS user_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    clinic_id INTEGER NOT NULL REFERENCES clinics(id),
+    treatment_id INTEGER NOT NULL REFERENCES treatments(id),
+    interval_weeks INTEGER NOT NULL CHECK (interval_weeks BETWEEN 1 AND 104),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'canceled')),
+    next_due_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );

@@ -34,7 +34,7 @@ Launch offer ("Founding clinic", first 50 clinics): 6 months of Groei free, then
 | Filler, 1 ml | roughly EUR 350-500 | Van Lennep EUR 495, JBZ EUR 350 |
 | Typical first visit | about EUR 250 (assumption: 1-2 zones or a partial filler) | derived |
 | Repeat behaviour | botox is repeated about every 3-4 months, so EUR 600-900/year for a retained client (assumption) | derived |
-| Market size | botox treatments NL: 250k (2019) to 550k (2022); fillers 162k to 294k (Erasmus MC, via NOS). Clinics: about 200-360 by KvK counts, depending on definition | NOS / Trouw / NH Nieuws |
+| Market size | botox treatments NL: 250k (2019) to 550k (2022); fillers 162k to 294k (Erasmus MC, via NOS). About 285 private clinics providing cosmetic care in 2024 (IGJ, via RSM); about 1,179 injectables locations early 2025, many belonging to chains | NOS / RSM |
 
 So a retained new client is worth EUR 600+ in year one. A EUR 25-35 fee is 10-14% of the first visit and about 4-6% of first-year revenue.
 
@@ -51,6 +51,7 @@ So a retained new client is worth EUR 600+ in year one. A EUR 25-35 fee is 10-14
 | Doctoralia (ES) | Subscription | EUR 69-129/month | Same band |
 | Doctolib | Subscription | about EUR 135-149 per practitioner/month | Same band, but includes full agenda software |
 | Booksy / Salonized / Fresha | Software subscription | about EUR 21-59/month (Salonized), EUR 35-44 + per-staff (Booksy) | We are not agenda software; we must sell customers, not software |
+| Injectablesbooking.nl (NL) | Listing, booking link, sponsored placement | Prices to clinics not public | The direct competitor already sells sponsored placement; find out its rates from clinics before fixing ours |
 | RealSelf (US) | Advertising | third-party estimates USD 1,500-5,000/month | Ceiling for featured placement in a mature market; NL is far smaller |
 | Werkspot (NL, other sector) | Pay per lead | lead price varies by job; anecdotes EUR 17-28 | Dutch SMEs know the pay-per-lead model, and also its main complaint: paying for leads that go nowhere. Hence we bill only confirmed appointments |
 
@@ -84,6 +85,10 @@ Month-12 scenario (conservative; all volumes are assumptions to be replaced with
 The scenario is reproducible and adjustable in `02-pricing-model/revenue_model.py` (low / base / high: about EUR 2,300 / 6,200 / 14,000 MRR).
 
 Sensitivity: the model is driven by confirmed appointments per clinic per month. At 2 instead of 5-6, the two variable lines drop from EUR 3,100 to about EUR 1,100 and the pitch for Groei weakens. So the first KPI to prove with founding clinics is: **3+ confirmed new clients per clinic per month**.
+
+Chains: the market is consolidating (for example Cosmetique Totale with 42 to 68 branches, depending on the source). List prices above are per clinic organisation with a per-location add-on; expect chains to ask for a group deal. Proposal: Pro per brand plus EUR 19 per extra location, per-appointment fees unchanged, featured slots sold per city as for everyone else. Do not give chains ranking advantages.
+
+The base case of 80 listed clinics equals roughly 28% of the 285 clinic organisations; treat that as ambitious for month 12.
 
 Consumer side stays free. Do not charge visitors.
 
@@ -127,5 +132,6 @@ Not legal advice; have a Dutch healthcare/advertising lawyer confirm before the 
 - Werkspot: https://www.werkspot.nl/blog/faq
 - Google Ads benchmarks: https://aestheticmed.co.uk/how-much-will-google-ads-cost-my-clinic- ; https://www.graphed.com/blog/google-ads-for-aesthetic-clinics
 - NL treatment prices: https://www.vanlennepkliniek.nl/en/pricing ; https://dokterfrodo.nl/en/botox/prices ; https://www.jeroenboschziekenhuis.nl/afdelingen/dermatologie/prijslijst-cosmetische-dermatologie/pdf
-- Market size: https://nos.nl/l/2541321 ; https://www.nhnieuws.nl/nieuws/340018/bijprikken-is-populair-explosieve-toename-aantal-botoxklinieken
+- Market size: https://nos.nl/l/2541321 ; https://www.rsm.global/netherlands/nl/injectable-klinieken-fusie-overname-investering ; https://www.nhnieuws.nl/nieuws/340018/bijprikken-is-populair-explosieve-toename-aantal-botoxklinieken
+- Competitor with sponsored placement in NL: https://injectablesbooking.enflow.nl/best-cosmetic-clinic-in-the-hague
 - Prescription-medicine advertising ban: https://ondernemersplein.overheid.nl/wetten-en-regels/reclame-maken-voor-geneesmiddelen/ ; https://radar.avrotros.nl/artikel/reactie-inspectie-gezondheidszorg-en-jeugd-63190

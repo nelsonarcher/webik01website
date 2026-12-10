@@ -115,3 +115,17 @@ def test_signature_names_are_unique_and_patterns_compile():
         assert s.category in fp.CATEGORY_PRIORITY
         for p in s.url_patterns + s.marker_patterns + s.mention_patterns:
             re.compile(p)
+
+
+def test_salonized_documented_popup_snippet():
+    # Pattern from Salonized's help article: loader script plus a custom link to #sz-booking-toggle.
+    html = ('<a href="#sz-booking-toggle">Afspraak maken</a>'
+            '<script src="https://static-widget.salonized.com/loader.js" data-name="salonized"></script>')
+    det = fp.detect(html, "https://salon.example/")[0]
+    assert det.system == "salonized" and det.score == fp.SCORE_EMBED
+    only_anchor = fp.detect('<a href="#sz-booking-toggle">Boek</a>', "https://salon.example/")[0]
+    assert only_anchor.system == "salonized" and only_anchor.score == fp.SCORE_MARKER
+
+
+def test_treatwell_legacy_wahanda_host():
+    assert fp.match_url("https://www.wahanda.com/widget/123").system == "treatwell"
